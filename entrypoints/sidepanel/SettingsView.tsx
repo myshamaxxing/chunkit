@@ -1,0 +1,41 @@
+import { useState, type FormEvent } from 'react';
+import { apiKeyItem } from '@/src/lib/store';
+import { useStored } from '@/src/ui/hooks';
+
+export default function SettingsView() {
+  const saved = useStored(apiKeyItem);
+  const [key, setKey] = useState('');
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (!key.trim()) return;
+    await apiKeyItem.setValue(key.trim());
+    setKey('');
+  }
+
+  return (
+    <form className="stack" onSubmit={save}>
+      <label className="stack">
+        Claude API key
+        <input
+          className="input"
+          type="password"
+          autoComplete="off"
+          placeholder={saved ? 'Saved. Paste a new one to replace it' : 'sk-ant-…'}
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+        />
+      </label>
+      <p className="muted">
+        Used only to suggest chunks. It’s stored unencrypted in this browser and sent only to
+        Anthropic, along with the task’s name or the assignment text you selected.
+      </p>
+      <div className="row">
+        <button className="btn">Save</button>
+        {saved && (
+          <button className="btn" type="button" onClick={() => apiKeyItem.setValue('')}>Remove key</button>
+        )}
+      </div>
+    </form>
+  );
+}

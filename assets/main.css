@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* Placeholder look. The whole UI is built from these few classes, so restyle here first. */
+@layer components {
+  .btn { @apply border border-gray-400 px-2 py-1 disabled:opacity-50; }
+  .input { @apply min-w-0 border border-gray-400 px-2 py-1; }
+  .box { @apply border border-gray-400 p-2; }
+  .row { @apply flex items-center gap-2; }
+  .stack { @apply flex flex-col gap-3; }
+  .editable { @apply cursor-text hover:bg-gray-100; }
+  .muted { @apply text-sm text-gray-600; }
+}

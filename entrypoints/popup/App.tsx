@@ -1,0 +1,33 @@
+// Popup: the small window from the toolbar icon. Quick actions only.
+import { useEffect, useState } from 'react';
+import { tasksItem } from '@/src/lib/store';
+import AddTask from '@/src/ui/AddTask';
+import { useStored } from '@/src/ui/hooks';
+import CurrentChunk from '@/src/ui/CurrentChunk';
+
+export default function App() {
+  const tasks = useStored(tasksItem);
+  const [added, setAdded] = useState(false);
+  const [windowId, setWindowId] = useState<number>();
+
+  // Looked up early: the panel may only be opened directly inside the click.
+  useEffect(() => {
+    browser.windows.getCurrent().then((w) => setWindowId(w.id));
+  }, []);
+
+  function openPanel() {
+    if (windowId === undefined) return;
+    browser.sidePanel.open({ windowId }).then(() => window.close());
+  }
+
+  if (!tasks) return null;
+  return (
+    <main className="stack w-[380px] p-4">
+      <h1 className="text-lg font-semibold">Task Chunker</h1>
+      <CurrentChunk tasks={tasks} />
+      <AddTask onAdded={() => setAdded(true)} />
+      {added && <p role="status">Added. Open the panel to chunk it.</p>}
+      <button className="btn" onClick={openPanel}>Open panel</button>
+    </main>
+  );
+}
