@@ -22,6 +22,21 @@ If you just added a task and its details box is on screen, the text goes there i
 Set **Make my chunks** to the length you want. The AI sizes the work to take about half that, so
 the time can be beaten. Double-click any title, chunk, time or assignment text to edit it.
 
+## Test it
+
+```bash
+npm test
+```
+
+Checks the rules in `src/core/` in under a second. Run it after every change.
+
+```bash
+npm run test:browser
+```
+
+Builds the extension and clicks through it in a hidden, temporary Chrome. Run it before you commit.
+It uses a stand-in for Claude, so it costs nothing and needs no API key.
+
 ## Folder map
 
 | Path | What it is |
@@ -32,6 +47,8 @@ the time can be beaten. Double-click any title, chunk, time or assignment text t
 | `src/core/` | Plain TypeScript logic (data model, stopwatch, log), reusable later |
 | `src/lib/` | Saved data, and the Claude call that suggests chunks |
 | `src/ui/` | Components shared by the popup and side panel |
+| `src/core/*.test.ts` | Tests for the rules. They read like a list of what the app promises |
+| `e2e/` | Tests that use the real extension in Chrome |
 | `assets/main.css` | Tailwind entry + the few classes the whole UI uses. Restyle here first |
 | `public/icon/` | Placeholder gray icons. Replace with your own, same names and sizes |
 | `wxt.config.ts` | Extension name, permissions, build config |
