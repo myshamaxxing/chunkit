@@ -21,7 +21,6 @@ Every chunk has a time limit, and the fun is in beating it. The message says wha
 - Combine tiny steps so a chunk is worth its time limit, and split big ones.
 - Each chunk starts with a verb and says concretely what to do, in under 15 words. Don't mention minutes.
 - Make the first chunk the easiest one to start.
-- Mark exactly one chunk as final: the one that completes the whole task, usually handing it in or releasing it.
 - Also give the task a short, clear title of 2 to 8 words. If the details already name it, use that name.
 
 The task may come with details inside <details> tags: an assignment, a project brief or PRD, a rubric, an email or notes, often copied from a web page. Then:
@@ -32,7 +31,6 @@ The task may come with details inside <details> tags: an assignment, a project b
 function schema(mixed: boolean) {
   const chunk = {
     title: { type: 'string' },
-    final: { type: 'boolean' },
     ...(mixed && { minutes: { type: 'integer' } }),
   };
   return {
@@ -109,7 +107,6 @@ function parsePlan(text: string, mixed: boolean): Plan {
         .filter((c) => typeof c?.title === 'string' && c.title.trim() !== '')
         .map((c) => ({
           title: c.title.trim(),
-          final: c.final === true,
           // Left out when unusable, so the user's chunk length is used.
           timeLimitMin: mixed && Number.isFinite(c.minutes) && c.minutes > 0 ? c.minutes : undefined,
         })),

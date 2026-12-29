@@ -6,8 +6,6 @@ import {
   addChunk,
   addDetails,
   applyPlan,
-  canFinish,
-  chunksInOrder,
   deleteChunk,
   deleteTask,
   editChunk,
@@ -15,21 +13,16 @@ import {
   renameTask,
   reopenChunk,
   setDetails,
-  setFinalChunk,
-  setFinalSuggestion,
-  shouldAskForFinalChunk,
-  skipFinalChunk,
 } from '@/src/core/tasks';
 import type { Chunk, Task } from '@/src/core/types';
 import { holdDetailsTarget } from '@/src/lib/detailsTarget';
 import { addedTextItem, apiKeyItem, changeTasks } from '@/src/lib/store';
-import { finishTaskNow, startChunkNow, startTaskNow } from '@/src/lib/actions';
 import { suggestChunks, type Sizing } from '@/src/lib/suggest';
-import DoneButton from '@/src/ui/DoneButton';
 import EditableText from '@/src/ui/EditableText';
 import { useStored } from '@/src/ui/hooks';
 import MinutesInput from '@/src/ui/MinutesInput';
 import TimeLimit from '@/src/ui/TimeLimit';
+import { ChunkButtons, TaskButtons } from '@/src/ui/WorkButtons';
 
 interface Props {
   task: Task;
@@ -99,7 +92,14 @@ export default function TaskView({ task, sizing, autoSuggest, onOpenSettings, on
           onSave={(title) => changeTasks((t) => renameTask(t, task.id, title))}
         />
       </h2>
-      {task.chunks.length === 0 && <TaskButtons task={task} />}
+      <div className="row flex-wrap">
+        <TaskButtons task={task} />
+        {task.runningSince === null && task.loggedMs > 0 && (
+          <span className="muted">
+            {formatClock(task.loggedMs)} spent{task.chunks.length > 0 && ' before chunking'}
+          </span>
+        )}
+      </div>
       {showDetailsBox && (
         <DetailsBox taskId={task.id} value={details} onChange={setDetailsText} onSave={saveDetails} />
       )}
@@ -135,62 +135,15 @@ export default function TaskView({ task, sizing, autoSuggest, onOpenSettings, on
       )}
       {error && <p role="alert">{error}</p>}
 
-      {shouldAskForFinalChunk(task) && <FinalChunkQuestion task={task} />}
       <ul className="stack">
-        {chunksInOrder(task).map((c) => (
+        {task.chunks.map((c) => (
           <ChunkRow key={c.id} task={task} chunk={c} />
         ))}
       </ul>
-      {task.chunks.length > 0 && canFinish(task) && (
-        <div className="box row">
-          <span className="flex-1">Every chunk is done.</span>
-          <button className="btn" onClick={() => finishTaskNow(task.id)}>Finish</button>
-        </div>
-      )}
 
       <AddChunk taskId={task.id} chunkMin={sizing.chunkMin} />
       <button className="btn" onClick={remove}>Delete task</button>
     </section>
-  );
-}
-
-/** Times the big task itself. The box at the top takes over once it is started. */
-function TaskButtons({ task }: { task: Task }) {
-  if (task.runningSince !== null || task.paused) return null;
-  return (
-    <div className="row">
-      <button className="btn" onClick={() => startTaskNow(task.id)}>
-        {task.loggedMs > 0 ? 'Resume' : 'Start'}
-      </button>
-      <button className="btn" onClick={() => finishTaskNow(task.id)}>Done</button>
-      {task.loggedMs > 0 && <span className="muted">{formatClock(task.loggedMs)} spent</span>}
-    </div>
-  );
-}
-
-function FinalChunkQuestion({ task }: { task: Task }) {
-  return (
-    <div className="box stack">
-      <label className="stack">
-        Which chunk finishes this big task?
-        <select
-          className="input"
-          value=""
-          onChange={(e) => {
-            const { value } = e.target;
-            changeTasks((t) => setFinalChunk(t, task.id, value));
-          }}
-        >
-          <option value="" disabled>Choose one, such as handing it in</option>
-          {task.chunks.filter((c) => c.doneAt === null).map((c) => (
-            <option key={c.id} value={c.id}>{c.title}</option>
-          ))}
-        </select>
-      </label>
-      <button className="btn" onClick={() => changeTasks((t) => skipFinalChunk(t, task.id))}>
-        Skip this question
-      </button>
-    </div>
   );
 }
 
@@ -262,7 +215,7 @@ function Suggestions({ task, loading, onRetry }: SuggestionsProps) {
 
   return (
     <div className="box stack">
-      <p>Pick the ones you’ll actually do. Double-click any to change it. Final marks the one that finishes the big task.</p>
+      <p>Pick the ones you’ll actually do. Double-click any to change it.</p>
       {task.suggestions.map((s) => (
         <div key={s.id} className="row">
           <input
@@ -283,18 +236,6 @@ function Suggestions({ task, loading, onRetry }: SuggestionsProps) {
             value={s.timeLimitMin}
             onChange={(timeLimitMin) => changeTasks((t) => editSuggestion(t, s.id, { timeLimitMin }))}
           />
-          {task.finalChunkId === undefined && (
-            <label className="row text-sm">
-              <input
-                type="radio"
-                name="final"
-                aria-label={`Final chunk: ${s.title}`}
-                checked={s.final === true}
-                onChange={() => changeTasks((t) => setFinalSuggestion(t, task.id, s.id))}
-              />
-              Final
-            </label>
-          )}
         </div>
       ))}
       <div className="row flex-wrap">
@@ -317,7 +258,6 @@ function Suggestions({ task, loading, onRetry }: SuggestionsProps) {
 }
 
 function ChunkRow({ task, chunk }: { task: Task; chunk: Chunk }) {
-  const final = task.finalChunkId === chunk.id;
   const done = chunk.doneAt !== null;
   const running = chunk.runningSince !== null;
   return (
@@ -330,7 +270,6 @@ function ChunkRow({ task, chunk }: { task: Task; chunk: Chunk }) {
         />
       </p>
       <p className="muted">
-        {final && 'Final chunk · '}
         <TimeLimit chunk={chunk} />
         {!running && chunk.loggedMs > 0 && ` · ${formatClock(chunk.loggedMs)} spent`}
         {running && ' · running'}
@@ -341,16 +280,8 @@ function ChunkRow({ task, chunk }: { task: Task; chunk: Chunk }) {
             <button className="btn" onClick={() => changeTasks((t) => reopenChunk(t, chunk.id))}>Undo</button>
           ) : (
             <>
-              <button className="btn" onClick={() => startChunkNow(chunk.id)}>
-                {chunk.loggedMs > 0 ? 'Resume' : 'Start'}
-              </button>
-              <DoneButton task={task} chunk={chunk} />
+              <ChunkButtons task={task} chunk={chunk} />
               <button className="btn" onClick={() => changeTasks((t) => deleteChunk(t, chunk.id))}>Remove</button>
-              {!final && (
-                <button className="btn" onClick={() => changeTasks((t) => setFinalChunk(t, task.id, chunk.id))}>
-                  Make final
-                </button>
-              )}
             </>
           )}
         </div>

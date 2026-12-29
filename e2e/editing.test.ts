@@ -41,7 +41,6 @@ test('a paused chunk’s time limit can be changed, and a done one’s cannot un
   await panel.click('Add');
   await panel.fill('New chunk', 'Outline');
   await panel.click('Add');
-  await panel.sees('Which chunk finishes');
   await panel.fill('New chunk', 'Intro');
   await panel.click('Add');
   await panel.page.waitForFunction(() => document.querySelectorAll('li').length === 2);
@@ -75,33 +74,25 @@ test('tasks saved before time limits were renamed still open with their times', 
   await panel.sees('1:05 spent');
 });
 
-test('the final chunk finishes the big task early after a warning, and that can be undone', async ({ app }) => {
+test('a big task can be marked done early after a warning, and that can be undone', async ({ app }) => {
   const { panel } = app;
   await panel.fill('Big task', 'Essay');
   await panel.click('Add');
-  for (const [i, title] of ['Submit', 'Outline', 'Intro'].entries()) {
+  for (const [i, title] of ['Outline', 'Intro'].entries()) {
     await panel.fill('New chunk', title);
     await panel.click('Add');
     await panel.page.waitForFunction((n) => document.querySelectorAll('li').length === n, {}, i + 1);
   }
-  await panel.click('Make final'); // the first one, Submit
-  await panel.sees('Final chunk · Time limit: 30 min');
-  await panel.doesNotSee('Which chunk finishes');
-
-  const finalDone = async () =>
-    (await panel.page.waitForSelector('::-p-xpath(//li[contains(., "Final chunk")]//button[.="Done"])'))!.click();
-  await finalDone();
+  await panel.click('Mark big task done');
   await panel.sees('2 chunks aren’t done. Finish anyway?');
   await panel.click('Cancel');
   await panel.doesNotSee('Finish anyway?');
-  await panel.sees('Outline');
 
-  await finalDone();
+  await panel.click('Mark big task done');
   await panel.click('Finish anyway');
   await panel.sees('You finished “Essay”.');
   await panel.sees('No tasks yet');
   await panel.click('Undo finish');
   await panel.sees('Outline');
-  await panel.sees('Final chunk · Time limit: 30 min');
   await panel.doesNotSee('You finished');
 });

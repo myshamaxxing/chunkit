@@ -47,7 +47,7 @@ This flow spans `entrypoints/background.ts`, `src/lib/detailsTarget.ts`, and the
 
 ### AI suggestions
 
-`src/lib/suggest.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. The AI returns a title, chunk titles, which chunk is final and, only with mixed lengths, a time limit per chunk; otherwise every time limit is the user's chosen chunk length. The prompt sizes the work to a target share of the limit (`src/core/targetShare.ts`, 50% at first) on purpose, so the time can be beaten.
+`src/lib/suggest.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. The AI returns a title, chunk titles and, only with mixed lengths, a time limit per chunk; otherwise every time limit is the user's chosen chunk length. The prompt sizes the work to a target share of the limit (`src/core/targetShare.ts`, 50% at first) on purpose, so the time can be beaten.
 
 ## Browser tests
 

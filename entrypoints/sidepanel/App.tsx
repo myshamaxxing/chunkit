@@ -70,7 +70,7 @@ export default function App() {
         </div>
       )}
 
-      {view.name === 'log' && <LogView tasks={tasks} />}
+      {view.name === 'log' && <LogView tasks={tasks} onOpenTask={(id) => go({ name: 'task', id })} />}
       {view.name === 'settings' && <SettingsView />}
       {openTask && (
         <TaskView

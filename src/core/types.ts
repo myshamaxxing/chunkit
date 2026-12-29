@@ -18,8 +18,6 @@ export interface Suggestion {
   id: string;
   title: string;
   timeLimitMin: number;
-  /** The one that would finish the big task. */
-  final?: boolean;
 }
 
 export interface Chunk extends Stopwatch {
@@ -44,10 +42,6 @@ export interface Task extends Stopwatch {
   /** AI ideas the user hasn't picked from yet. */
   suggestions: Suggestion[];
   chunks: Chunk[];
-  /** Doing this chunk finishes the big task. */
-  finalChunkId?: string;
-  /** The user chose not to say which chunk is final. */
-  finalChunkSkipped?: boolean;
   /** Once set, the task is locked. */
   finishedAt: number | null;
   /** Present only while finishing can be undone. chunkId is the chunk that finished it, if any. */
@@ -57,5 +51,5 @@ export interface Task extends Stopwatch {
 /** What the AI sends back. */
 export interface Plan {
   title: string;
-  chunks: { title: string; final?: boolean; timeLimitMin?: number }[];
+  chunks: { title: string; timeLimitMin?: number }[];
 }
