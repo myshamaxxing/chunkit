@@ -28,8 +28,12 @@ npm run build && npx vitest run --project browser e2e/editing.test.ts
 
 - **Changing tasks:** every change is a pure function in `src/core/tasks.ts` (old list in, new list out), applied with `changeTasks(...)`. Never call `tasksItem.setValue` directly: `changeTasks` holds a Web Lock so contexts don't overwrite each other.
 - **`src/core/` stays plain TypeScript**, with no React or extension APIs. Functions there that depend on the time take `now` as an argument.
-- **Stopwatch:** no ticking state is saved. A chunk stores `loggedMs` plus `runningSince`, and `elapsedMs` derives the rest. Only one chunk runs at a time, and starting one stops all others.
-- **Background worker:** Chrome kills it when idle, so it must hold no in-memory state. It re-derives the "time is up" alarm whenever tasks change.
+- **Saved data:** when the shape of a saved task changes, raise the `version` of `tasksItem` and add an upgrade to `src/core/migrate.ts`.
+- **Stopwatch:** no ticking state is saved. Chunks and big tasks store `loggedMs` plus `runningSince`, and `elapsedMs` in `src/core/stopwatch.ts` derives the rest. Only one runs at a time, and starting one stops all others. A big task's own stopwatch only runs while it has no chunks.
+- **"Still working on this?"** is derived too: `checkAtMs` is the time spent at which to ask, and `elapsedMs` never counts more than 10 minutes past it.
+- **Finished big tasks are locked** inside the rules: change tasks through `updateTask`, `updateChunk` or `mapWatches`, which skip finished ones. `undo` is on a task only while finishing can be undone.
+- **Start and finish** from the UI through `src/lib/actions.ts`, which also keeps the shared "Done!" message right.
+- **Background worker:** Chrome kills it when idle, so it must hold no in-memory state. It re-derives its alarms (time is up, still working, pause) whenever tasks change.
 
 ### Right-click "Send to Task Chunker"
 
@@ -43,7 +47,7 @@ This flow spans `entrypoints/background.ts`, `src/lib/detailsTarget.ts`, and the
 
 ### AI suggestions
 
-`src/lib/suggest.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. The AI returns only a title and chunk titles; every estimate is the user's chosen chunk length. The prompt sizes the work to about half that length on purpose, so the time can be beaten.
+`src/lib/suggest.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. The AI returns a title, chunk titles, which chunk is final and, only with mixed lengths, a time limit per chunk; otherwise every time limit is the user's chosen chunk length. The prompt sizes the work to a target share of the limit (`src/core/targetShare.ts`, 50% at first) on purpose, so the time can be beaten.
 
 ## Browser tests
 

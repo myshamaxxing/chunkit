@@ -101,7 +101,7 @@ function screen(page: Page) {
 }
 
 /** Stands in for Claude, so tests are free and never use the network. Returns the messages sent. */
-export async function fakeClaude(page: Page, reply: { title: string; chunks: string[] } | { status: number }) {
+export async function fakeClaude(page: Page, reply: { title: string; chunks: { title: string; final: boolean; minutes?: number }[] } | { status: number }) {
   const sent: string[] = [];
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   await page.setRequestInterception(true);

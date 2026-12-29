@@ -19,8 +19,22 @@ Everything else works without one.
 To chunk an assignment: select its text on a page, right-click, choose **Send to Task Chunker**.
 If you just added a task and its details box is on screen, the text goes there instead of making a new task.
 
-Set **Make my chunks** to the length you want. The AI sizes the work to take about half that, so
-the time can be beaten. Double-click any title, chunk, time or assignment text to edit it.
+Set **Make my chunks** to the length you want, or choose **Mixed lengths** to let the AI give each
+chunk its own time limit. Chunks start out sized to take about half their limit, so the time can be
+beaten, and come closer to it as you keep beating them. Double-click any title, chunk, time or assignment text to edit it.
+
+A big task can be timed without chunks too. It finishes when its **final chunk** is done (such as
+handing it in), or when every chunk is. Finished big tasks move to the **Log**.
+
+If a stopwatch runs far too long, the app asks "Still working on this?" and pauses it after 10
+minutes without an answer.
+
+### Use it without `npm run dev`
+
+`.output/chrome-mv3-dev` only works while `npm run dev` is running; otherwise its panel is blank.
+For everyday use, run `npm run build`, then load `.output/chrome-mv3` in `chrome://extensions`
+(Developer mode, **Load unpacked**). Chrome treats it as a separate extension, so its tasks and API
+key are separate too.
 
 ## Test it
 
@@ -58,4 +72,4 @@ It uses a stand-in for Claude, so it costs nothing and needs no API key.
 1. Add a big task
 2. AI suggests chunks → I pick the ones I'll actually do
 3. Stopwatch each chunk
-4. Log estimated vs. actual time
+4. Log each big task's progress and time spent
