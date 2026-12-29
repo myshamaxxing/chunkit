@@ -11,7 +11,7 @@ test('type a task, add details, get suggestions, and keep only the picked ones',
 
   await panel.fill('Big task', 'My essay');
   await panel.click('Add');
-  await panel.sees('Got more info?');
+  await panel.sees('Add details');
   await panel.page.type('textarea', 'Pasted part');
   await app.sendSelection('Selected part');
   await panel.page.waitForFunction(() => document.querySelector('textarea')?.value.includes('Selected part'));
@@ -82,4 +82,20 @@ test('with mixed lengths, each suggestion gets its own time limit', async ({ app
   await panel.page.waitForFunction(
     () => document.querySelector<HTMLSelectElement>('select[aria-label^="Same"]')?.value === 'mixed',
   );
+});
+
+test('a description pasted as the task is named and chunked without asking for details', async ({ app }) => {
+  const { panel } = app;
+  await app.saveApiKey();
+  const sent = await fakeClaude(panel.page, REPLY);
+  await panel.page.focus('textarea[aria-label="Big task"]');
+  await panel.page.keyboard.sendCharacter('Essay brief\n\nWrite 1500 words. Submit a PDF.');
+  await panel.page.keyboard.press('Enter');
+  await panel.sees('French Revolution Essay');
+  await panel.sees('Pick the ones');
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toContain('Essay brief\n\nWrite 1500 words. Submit a PDF.');
+  await panel.click('Dismiss');
+  await panel.sees('Suggest chunks');
+  await panel.doesNotSee('Add details');
 });

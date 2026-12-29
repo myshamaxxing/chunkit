@@ -6,7 +6,7 @@ test('titles, chunks and times can be edited, and everything is still there afte
   await panel.fill('Chunk length', '45');
   await panel.fill('Big task', 'Esay');
   await panel.click('Add');
-  await panel.sees('Got more info?');
+  await panel.sees('Add details');
   await panel.fill('New chunk', 'Outlin');
   await panel.click('Add');
   await panel.sees('Time limit: 45 min'); // uses the chosen length

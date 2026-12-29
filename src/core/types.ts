@@ -36,10 +36,10 @@ export interface Chunk extends Stopwatch {
 export interface Task extends Stopwatch {
   id: string;
   title: string;
-  /** True once the AI or the user has named a task made from selected text. */
+  /** True once the AI or the user has named a task made from a description. */
   titleSettled?: boolean;
   createdAt: number;
-  /** Assignment text: selected on a page, or pasted into the task. */
+  /** What the work involves, such as an assignment or a PRD: selected on a page, or pasted in. */
   details?: string;
   /** AI ideas the user hasn't picked from yet. */
   suggestions: Suggestion[];

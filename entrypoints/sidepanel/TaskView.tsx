@@ -45,10 +45,11 @@ export default function TaskView({ task, sizing, autoSuggest, onOpenSettings, on
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // A task the user typed gets a box for more info until it has chunks.
-  const fromSelection = Boolean(task.details) && !task.titleSettled;
+  // A task that was only a title gets a box for details until it has chunks. Decided on
+  // opening, so the box doesn't vanish while it is being filled in.
+  const [startedWithoutDetails] = useState(!task.details);
   const showDetailsBox =
-    !fromSelection && task.suggestions.length === 0 && task.chunks.length === 0;
+    startedWithoutDetails && task.suggestions.length === 0 && task.chunks.length === 0;
   const [details, setDetailsText] = useState(task.details ?? '');
 
   function saveDetails(text: string) {
@@ -104,11 +105,11 @@ export default function TaskView({ task, sizing, autoSuggest, onOpenSettings, on
       )}
       {!showDetailsBox && task.details && (
         <details>
-          <summary>Assignment text</summary>
+          <summary>Details</summary>
           <div className="muted whitespace-pre-wrap">
             <EditableText
               type="multiline"
-              label="Assignment text"
+              label="Details"
               value={task.details}
               onSave={(details) => changeTasks((t) => setDetails(t, task.id, details))}
             />
@@ -227,15 +228,16 @@ function DetailsBox({ taskId, value, onChange, onSave }: DetailsBoxProps) {
 
   return (
     <label className="stack">
-      Got more info? (optional)
+      Add details (optional)
       <span className="muted">
-        Paste the assignment details here. Or select them on a page, right-click and choose “Send to
-        Task Chunker”.
+        Anything that explains the work: assignment instructions, a project brief or PRD, a rubric,
+        an email, or your own notes. Paste it here, or select it on a page, right-click and choose
+        “Send to Task Chunker”.
       </span>
       <textarea
         className="input"
         rows={6}
-        placeholder="Instructions, due date, what to hand in…"
+        placeholder="What’s needed, requirements, due date…"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={() => onSave(value)}

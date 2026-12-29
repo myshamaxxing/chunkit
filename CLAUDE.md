@@ -43,7 +43,7 @@ This flow spans `entrypoints/background.ts`, `src/lib/detailsTarget.ts`, and the
 2. If a task's details box is on screen in that window, the text goes there through `addedTextItem`. The panel signals this by holding a Web Lock named with the window and task ids, which the browser releases if the panel closes.
 3. Otherwise a new task is made, and `openRequestItem` tells that window's panel to open it and suggest chunks automatically.
 
-`titleSettled` controls naming: a task made from selected text starts with its opening words as a provisional title, which the AI may replace once. A title the user wrote is never replaced.
+`titleSettled` controls naming: a task made from a description (selected on a page, or pasted into the add box) starts with its heading or opening words as a provisional title, which the AI may replace once. A title the user wrote is never replaced.
 
 ### AI suggestions
 

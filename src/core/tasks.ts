@@ -28,12 +28,30 @@ export function newTask(title: string, now: number): Task {
   };
 }
 
-/** A task made from selected text. Its opening words are the title until the AI names it. */
+const MAX_TITLE = 60;
+/** Longer than this, or on several lines, is a description rather than a title. */
+const MAX_TYPED_TITLE = 100;
+
+/** A short first line above the rest is a heading, so use it. Otherwise use the opening words. */
+function provisionalTitle(text: string): string {
+  const [first = '', ...rest] = text.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  if (rest.length > 0 && first.length <= MAX_TYPED_TITLE) return first.replace(/^#+ /, '');
+  const words = [first, ...rest].join(' ');
+  if (words.length <= MAX_TITLE) return words;
+  return `${words.slice(0, MAX_TITLE).replace(/\s+\S*$/, '').replace(/[.,;:]+$/, '')}…`;
+}
+
+/** A task made from a description. Its title is a stand-in until the AI names it. */
 export function newTaskFromText(text: string, now: number): Task {
   const details = text.trim();
-  const words = details.replace(/\s+/g, ' ');
-  const title = words.length <= 60 ? words : `${words.slice(0, 60).replace(/\s+\S*$/, '').replace(/[.,;:]+$/, '')}…`;
-  return { ...newTask(title, now), details };
+  return { ...newTask(provisionalTitle(details), now), details };
+}
+
+/** What was typed or pasted as a big task: a title, or a whole description. */
+export function newTaskFromInput(text: string, now: number): Task {
+  const clean = text.trim();
+  const isTitle = clean.length <= MAX_TYPED_TITLE && !clean.includes('\n');
+  return isTitle ? newTask(clean, now) : newTaskFromText(clean, now);
 }
 
 /** Every change to one task goes through here or mapWatches, so a finished one can't be changed. */
