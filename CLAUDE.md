@@ -43,11 +43,11 @@ This flow spans `entrypoints/background.ts`, `src/lib/detailsTarget.ts`, and the
 2. If a task's details box is on screen in that window, the text goes there through `addedTextItem`. The panel signals this by holding a Web Lock named with the window and task ids, which the browser releases if the panel closes.
 3. Otherwise a new task is made, and `openRequestItem` tells that window's panel to open it and suggest chunks automatically.
 
-`titleSettled` controls naming: a task made from selected text starts with its opening words as a provisional title, which the AI may replace once. A title the user wrote is never replaced.
+`titleSettled` controls naming: a task made from a description (selected on a page, or pasted into the add box) starts with its heading or opening words as a provisional title, which the AI may replace once. A title the user wrote is never replaced.
 
 ### AI suggestions
 
-`src/lib/suggest.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. The AI returns a title, chunk titles, which chunk is final and, only with mixed lengths, a time limit per chunk; otherwise every time limit is the user's chosen chunk length. The prompt sizes the work to a target share of the limit (`src/core/targetShare.ts`, 50% at first) on purpose, so the time can be beaten.
+`src/lib/suggest.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. The AI returns a title, chunk titles and, only with mixed lengths, a time limit per chunk; otherwise every time limit is the user's chosen chunk length. The prompt sizes the work to a target share of the limit (`src/core/targetShare.ts`, 50% at first) on purpose, so the time can be beaten.
 
 ## Browser tests
 

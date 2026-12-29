@@ -16,15 +16,18 @@ npm run dev
 AI suggestions need a Claude API key: open the panel, go to **Settings** and paste it there.
 Everything else works without one.
 
-To chunk an assignment: select its text on a page, right-click, choose **Send to Task Chunker**.
+Type a short title to add a big task, or paste a whole description (an assignment, a PRD, an email):
+the app then finds the title itself and suggests chunks right away.
+
+To chunk something on a page: select its text, right-click, choose **Send to Task Chunker**.
 If you just added a task and its details box is on screen, the text goes there instead of making a new task.
 
 Set **Make my chunks** to the length you want, or choose **Mixed lengths** to let the AI give each
 chunk its own time limit. Chunks start out sized to take about half their limit, so the time can be
-beaten, and come closer to it as you keep beating them. Double-click any title, chunk, time or assignment text to edit it.
+beaten, and come closer to it as you keep beating them. Double-click any title, chunk, time or details to edit it.
 
-A big task can be timed without chunks too. It finishes when its **final chunk** is done (such as
-handing it in), or when every chunk is. Finished big tasks move to the **Log**.
+A big task can be timed without chunks too. Mark it done whenever you like, or
+finish its last chunk. You can work from the **Log** as well, where finished big tasks are kept.
 
 If a stopwatch runs far too long, the app asks "Still working on this?" and pauses it after 10
 minutes without an answer.

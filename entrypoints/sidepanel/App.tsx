@@ -70,7 +70,7 @@ export default function App() {
         </div>
       )}
 
-      {view.name === 'log' && <LogView tasks={tasks} />}
+      {view.name === 'log' && <LogView tasks={tasks} onOpenTask={(id) => go({ name: 'task', id })} />}
       {view.name === 'settings' && <SettingsView />}
       {openTask && (
         <TaskView
@@ -84,10 +84,10 @@ export default function App() {
       )}
       {(view.name === 'tasks' || (view.name === 'task' && !openTask)) && (
         <section className="stack">
-          <AddTask onAdded={(id) => go({ name: 'task', id })} />
+          <AddTask onAdded={({ id, details }) => go({ name: 'task', id, autoSuggest: Boolean(details) })} />
           {unfinished.length === 0 && (
             <p className="muted">
-              No tasks yet. Add one, or select assignment text on any page, right-click it and choose
+              No tasks yet. Add one, or select a description on any page, right-click it and choose
               “Send to Task Chunker”.
             </p>
           )}

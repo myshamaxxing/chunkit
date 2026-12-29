@@ -113,7 +113,7 @@ async function sendSelection(text: string, tabWindowId: number | undefined) {
     await browser.notifications.create({
       type: 'basic',
       iconUrl: browser.runtime.getURL('/icon/128.png'),
-      title: 'Assignment saved',
+      title: 'Task saved',
       message: 'Click the Task Chunker icon, then Open panel, to see its chunks.',
     });
   }

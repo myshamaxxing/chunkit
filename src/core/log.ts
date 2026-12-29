@@ -1,5 +1,4 @@
 // The log: how far along each big task is, and how long it has taken.
-import { chunksInOrder } from './tasks';
 import { elapsedMs } from './stopwatch';
 import type { Task } from './types';
 
@@ -43,7 +42,7 @@ function logRow(t: Task, now: number): LogRow {
     doneCount,
     totalMs: total,
     ownMs: elapsedMs(t, now),
-    chunks: chunksInOrder(t).map((c) => ({
+    chunks: t.chunks.map((c) => ({
       id: c.id,
       title: c.title,
       spentMs: elapsedMs(c, now),

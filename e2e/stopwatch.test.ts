@@ -91,3 +91,22 @@ test('answering "Still working" keeps the stopwatch going, and the notification 
   await app.panel.sees('Now · Essay');
   await vi.waitFor(async () => expect(await app.notifications()).toBe(0), { timeout: 5000 });
 });
+
+test('big tasks and chunks can be worked on from the log', async ({ app }) => {
+  const { panel } = app;
+  await app.saveTasks([{ ...task, id: 'l', title: 'Laundry' }, { ...task, chunks: [chunk('Outline', 0), chunk('Intro', 0)] }]);
+  await panel.click('Log');
+  await panel.click('Start'); // the first row has no chunks
+  await panel.sees('Now · Laundry');
+  await panel.click('Done');
+  await panel.sees('You finished “Laundry”.');
+
+  await panel.page.click('summary'); // Essay is first now that Laundry is finished
+  await panel.click('Start');
+  await panel.sees('Now · Essay');
+  await panel.click('Done');
+  await panel.sees('50% · 1 of 2 chunks');
+  await panel.click('Open task');
+  await panel.sees('Delete task');
+  await panel.sees('Intro');
+});

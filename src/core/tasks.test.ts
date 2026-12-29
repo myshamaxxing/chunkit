@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   acceptSuggestions, addChunk, addDetails, applyPlan, cleanTimeLimit, editChunk, findCurrent,
-  findRunning, finishChunk, newTask, newTaskFromText, pause, recoverAfterRestart, renameTask,
+  findRunning, finishChunk, newTask, newTaskFromInput, newTaskFromText, pause, recoverAfterRestart, renameTask,
   reopenChunk, startChunk,
 } from './tasks';
 import { elapsedMs } from './stopwatch';
@@ -102,6 +102,22 @@ describe('task titles', () => {
       'Write a 1500-word essay comparing two causes of the French Revolution.', NOW,
     );
     expect(task.title).toBe('Write a 1500-word essay comparing two causes of the French…');
+    expect(applyPlan([task], task.id, PLAN, 30)[0]?.title).toBe('French Revolution Essay');
+  });
+
+  test('a short line is just a title, with no details', () => {
+    const task = newTaskFromInput('  Write my essay ', NOW);
+    expect(task.title).toBe('Write my essay');
+    expect(task.details).toBeUndefined();
+  });
+
+  test('a pasted description becomes the details, and its heading or opening words the title', () => {
+    const headed = '# Checkout redesign PRD\n\nGoal: fewer steps.\n- Guest checkout';
+    expect(newTaskFromInput(headed, NOW)).toMatchObject({ title: 'Checkout redesign PRD', details: headed });
+
+    const long = 'Write a 1500-word essay comparing two causes of the French Revolution, with five sources and a bibliography.';
+    const task = newTaskFromInput(long, NOW);
+    expect(task).toMatchObject({ title: 'Write a 1500-word essay comparing two causes of the French…', details: long });
     expect(applyPlan([task], task.id, PLAN, 30)[0]?.title).toBe('French Revolution Essay');
   });
 

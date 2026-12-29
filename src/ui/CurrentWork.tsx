@@ -4,9 +4,8 @@ import { formatClock } from '../core/log';
 import { elapsedMs, isCheckWaiting } from '../core/stopwatch';
 import { editChunk, findCurrent, pause, stillWorking } from '../core/tasks';
 import type { Task } from '../core/types';
-import { finishTaskNow, startChunkNow, startTaskNow } from '../lib/actions';
+import { finishChunkNow, finishTaskNow, startChunkNow, startTaskNow } from '../lib/actions';
 import { changeTasks } from '../lib/store';
-import DoneButton from './DoneButton';
 import EditableText from './EditableText';
 import { useNow } from './hooks';
 import TimeLimit from './TimeLimit';
@@ -54,11 +53,9 @@ export default function CurrentWork({ tasks }: { tasks: Task[] }) {
         ) : (
           <button className="btn" onClick={() => (chunk ? startChunkNow(id) : startTaskNow(id))}>Resume</button>
         )}
-        {chunk ? (
-          <DoneButton key={chunk.id} task={task} chunk={chunk} />
-        ) : (
-          <button className="btn" onClick={() => finishTaskNow(id)}>Done</button>
-        )}
+        <button className="btn" onClick={() => (chunk ? finishChunkNow(task.id, id) : finishTaskNow(id))}>
+          Done
+        </button>
       </div>
     </section>
   );
