@@ -28,7 +28,9 @@ export default function SettingsView() {
       </label>
       <p className="muted">
         Used only to suggest chunks. It’s stored unencrypted in this browser and sent only to
-        Anthropic, along with the task’s name or the assignment text you selected.
+        Anthropic, along with the task’s name or assignment text, your chunk length, and one number
+        for how much of the time limit a chunk should take. That number comes from how past chunks
+        went, but your task history itself never leaves this browser.
       </p>
       <div className="row">
         <button className="btn">Save</button>

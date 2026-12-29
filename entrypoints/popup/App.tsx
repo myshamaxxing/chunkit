@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { tasksItem } from '@/src/lib/store';
 import AddTask from '@/src/ui/AddTask';
 import { useStored } from '@/src/ui/hooks';
-import CurrentChunk from '@/src/ui/CurrentChunk';
+import CurrentWork from '@/src/ui/CurrentWork';
+import DoneMessage from '@/src/ui/DoneMessage';
 
 export default function App() {
   const tasks = useStored(tasksItem);
@@ -24,7 +25,8 @@ export default function App() {
   return (
     <main className="stack w-[380px] p-4">
       <h1 className="text-lg font-semibold">Task Chunker</h1>
-      <CurrentChunk tasks={tasks} />
+      <DoneMessage tasks={tasks} />
+      <CurrentWork tasks={tasks} />
       <AddTask onAdded={() => setAdded(true)} />
       {added && <p role="status">Added. Open the panel to chunk it.</p>}
       <button className="btn" onClick={openPanel}>Open panel</button>

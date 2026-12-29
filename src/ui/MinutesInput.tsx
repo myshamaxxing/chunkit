@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cleanEstimate, MAX_ESTIMATE_MIN } from '../core/tasks';
+import { cleanTimeLimit, MAX_TIME_LIMIT_MIN } from '../core/tasks';
 
 interface Props {
   value: number;
@@ -16,12 +16,12 @@ export default function MinutesInput({ value, label, onChange }: Props) {
         className="input w-16"
         type="number"
         min={1}
-        max={MAX_ESTIMATE_MIN}
+        max={MAX_TIME_LIMIT_MIN}
         aria-label={label}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
-          if (e.target.value !== '') onChange(cleanEstimate(Number(e.target.value)));
+          if (e.target.value !== '') onChange(cleanTimeLimit(Number(e.target.value)));
         }}
         onBlur={() => setText(String(value))}
       />

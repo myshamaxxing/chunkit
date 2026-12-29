@@ -1,29 +1,57 @@
-// Estimated vs. actual time for finished chunks.
-import { buildLog, formatClock, timeRatio } from '@/src/core/log';
+// One row per big task: how far along it is and how long it has taken. Open a row for its chunks.
+import { buildLog, formatClock, type LogRow } from '@/src/core/log';
+import { deleteTask, findRunning } from '@/src/core/tasks';
 import type { Task } from '@/src/core/types';
+import { changeTasks } from '@/src/lib/store';
+import { useNow } from '@/src/ui/hooks';
 
 export default function LogView({ tasks }: { tasks: Task[] }) {
-  const log = buildLog(tasks);
-  const ratio = timeRatio(log);
-  if (ratio === null) return <p className="muted">Time a chunk and mark it done to see it here.</p>;
+  const now = useNow(findRunning(tasks) !== null);
+  if (tasks.length === 0) return <p className="muted">Add a big task to see its progress here.</p>;
+  return (
+    <ul className="stack">
+      {buildLog(tasks, now).map((row) => <Row key={row.taskId} row={row} />)}
+    </ul>
+  );
+}
+
+const STATE = { done: 'Done', skipped: 'Skipped', 'not done': 'Not done' };
+
+function Row({ row }: { row: LogRow }) {
+  const finished = row.status === 'Finished';
+
+  function remove() {
+    if (!confirm(`Delete "${row.title}", its chunks and their logged times?`)) return;
+    changeTasks((t) => deleteTask(t, row.taskId));
+  }
 
   return (
-    <section className="stack">
-      <p>On average, things take you {ratio.toFixed(1)}× your estimate.</p>
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr><th>Chunk</th><th>Estimated</th><th>Actual</th></tr>
-        </thead>
-        <tbody>
-          {log.map((e) => (
-            <tr key={e.chunkId} className="border-t">
-              <td>{e.chunkTitle}<span className="muted block">{e.taskTitle}</span></td>
-              <td>{formatClock(e.estimateMs)}</td>
-              <td>{formatClock(e.actualMs)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+    <li className={finished ? 'box bg-gray-100 text-gray-600' : 'box'}>
+      <details>
+        <summary>
+          <span className="font-semibold">{row.title}</span>
+          <progress className="block w-full" max={100} value={row.percent} aria-label={`Progress: ${row.title}`} />
+          <span className="text-sm">
+            {row.percent}%
+            {row.chunks.length > 0 && ` · ${row.doneCount} of ${row.chunks.length} chunks`}
+            {` · ${formatClock(row.totalMs)} spent · ${row.status}`}
+          </span>
+        </summary>
+        <table className="w-full text-left text-sm">
+          <tbody>
+            {row.chunks.length > 0 && row.ownMs > 0 && (
+              <tr className="border-t"><td>Before chunking</td><td /><td>{formatClock(row.ownMs)}</td></tr>
+            )}
+            {row.chunks.map((c) => (
+              <tr key={c.id} className="border-t">
+                <td>{c.title}</td><td>{STATE[c.state]}</td><td>{formatClock(c.spentMs)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {row.chunks.length === 0 && <p className="text-sm">Not chunked.</p>}
+        {finished && <button className="btn" onClick={remove}>Delete task</button>}
+      </details>
+    </li>
   );
 }

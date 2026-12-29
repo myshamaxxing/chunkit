@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import { fakeClaude } from './app';
 import { test } from './fixture';
 
-const REPLY = { title: 'French Revolution Essay', chunks: ['Find five sources', 'Skip me'] };
+const REPLY = { title: 'French Revolution Essay', chunks: [{ title: 'Find five sources', final: false }, { title: 'Skip me', final: true }] };
 
 test('type a task, add details, get suggestions, and keep only the picked ones', async ({ app }) => {
   const { panel } = app;
@@ -23,6 +23,7 @@ test('type a task, add details, get suggestions, and keep only the picked ones',
   expect(sent[0]).toContain('My essay');
   expect(sent[0]).toContain('Pasted part\n\nSelected part');
   expect(sent[0]).toContain('30 minutes');
+  expect(sent[0]).toContain('Target share: 50%');
 
   await panel.page.click('input[type=checkbox]');
   await panel.click('Add 1 picked');
@@ -51,4 +52,34 @@ test('a rejected API key is explained', async ({ app }) => {
   await fakeClaude(app.panel.page, { status: 401 });
   await app.sendSelection('Read chapter four');
   await app.panel.sees('That API key was rejected');
+});
+
+test('with mixed lengths, each suggestion gets its own time limit', async ({ app }) => {
+  const { panel } = app;
+  await app.saveApiKey();
+  const sent = await fakeClaude(panel.page, {
+    title: '',
+    chunks: [
+      { title: 'Skim the notes', final: false, minutes: 10 },
+      { title: 'Write the draft', final: false, minutes: 60 },
+      { title: 'Hand it in', final: true, minutes: 0 }, // not usable
+    ],
+  });
+  await panel.page.select('select[aria-label="Same or mixed lengths"]', 'mixed');
+  await panel.fill('Big task', 'My essay');
+  await panel.click('Add');
+  await panel.click('Suggest chunks');
+  await panel.sees('Pick the ones');
+  expect(sent[0]).toContain('from 5 to 90 minutes');
+
+  for (const box of await panel.page.$$('input[type=checkbox]')) await box.click();
+  await panel.click('Add 3 picked');
+  await panel.sees('Time limit: 10 min');
+  await panel.sees('Time limit: 60 min');
+  await panel.sees('Final chunk · Time limit: 30 min'); // the user's chunk length
+
+  await panel.page.reload(); // the choice is remembered
+  await panel.page.waitForFunction(
+    () => document.querySelector<HTMLSelectElement>('select[aria-label^="Same"]')?.value === 'mixed',
+  );
 });

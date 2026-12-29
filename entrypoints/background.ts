@@ -1,20 +1,26 @@
-// Background service worker: the right-click menu, and a notification when a chunk
-// reaches its estimate.
+// Background service worker: the right-click menu, a notification when a chunk reaches its
+// time limit, and "Still working on this?" when a stopwatch has run far too long.
 // Chrome shuts this down when idle, so it keeps no state: only alarms and saved data.
-import { elapsedMs, findRunning, newTaskFromText, recoverAfterRestart } from '@/src/core/tasks';
+import { isCheckWaiting, wakeTimes } from '@/src/core/stopwatch';
+import {
+  findRunning, newTaskFromText, pause, pauseForgotten, recoverAfterRestart, stillWorking,
+} from '@/src/core/tasks';
 import type { Task } from '@/src/core/types';
 import { findDetailsTarget } from '@/src/lib/detailsTarget';
 import { addedTextItem, changeTasks, openRequestItem, tasksItem } from '@/src/lib/store';
 
-const ALARM = 'estimate-reached';
+const TIME_UP = 'time-limit-reached';
+const CHECK = 'still-working'; // also the notification's id
+const PAUSE = 'pause-forgotten';
 const MENU = 'chunk-selection';
 
 export default defineBackground(() => {
-  tasksItem.watch(scheduleAlarm);
+  tasksItem.watch(schedule);
 
   browser.runtime.onInstalled.addListener(async () => {
     await browser.contextMenus.removeAll();
     browser.contextMenus.create({ id: MENU, title: 'Send to Task Chunker', contexts: ['selection'] });
+    await schedule(await tasksItem.getValue()); // an update may have dropped the alarms
   });
 
   browser.contextMenus.onClicked.addListener((info, tab) => {
@@ -28,17 +34,59 @@ export default defineBackground(() => {
   });
 
   browser.alarms.onAlarm.addListener(async (alarm) => {
-    if (alarm.name !== ALARM) return;
-    const running = findRunning(await tasksItem.getValue());
-    if (!running) return;
-    await browser.notifications.create({
-      type: 'basic',
-      iconUrl: browser.runtime.getURL('/icon/128.png'),
-      title: `${running.chunk.estimateMin} min is up`,
-      message: `${running.chunk.title}: finish up, keep going, or take a break.`,
-    });
+    if (alarm.name === TIME_UP) await notifyTimeUp();
+    if (alarm.name === CHECK) await askIfStillWorking();
+    if (alarm.name === PAUSE) {
+      await changeTasks((tasks) => pauseForgotten(tasks, Date.now()));
+      await schedule(await tasksItem.getValue());
+    }
+  });
+
+  // Clicking the notification itself is an answer too: someone is there.
+  const answer = () => changeTasks((tasks) => stillWorking(tasks, Date.now()));
+  browser.notifications.onClicked.addListener((id) => {
+    if (id === CHECK) answer();
+  });
+  browser.notifications.onButtonClicked.addListener((id, button) => {
+    if (id !== CHECK) return;
+    if (button === 0) answer();
+    else pauseRunning();
   });
 });
+
+async function pauseRunning() {
+  await changeTasks((tasks) => {
+    const running = findRunning(tasks);
+    return running ? pause(tasks, (running.chunk ?? running.task).id, Date.now()) : tasks;
+  });
+}
+
+async function notifyTimeUp() {
+  const running = findRunning(await tasksItem.getValue());
+  if (!running?.chunk) return;
+  await browser.notifications.create({
+    type: 'basic',
+    iconUrl: browser.runtime.getURL('/icon/128.png'),
+    title: `${running.chunk.timeLimitMin} min is up`,
+    message: `${running.chunk.title}: finish up, keep going, or take a break.`,
+  });
+}
+
+async function askIfStillWorking() {
+  const tasks = await tasksItem.getValue();
+  const running = findRunning(tasks);
+  if (!running) return;
+  // The computer may have slept through the whole question; then the pause alarm handles it.
+  if (!isCheckWaiting(running.stopwatch, Date.now())) return schedule(tasks);
+  await browser.notifications.create(CHECK, {
+    type: 'basic',
+    iconUrl: browser.runtime.getURL('/icon/128.png'),
+    title: 'Still working on this?',
+    message: `${(running.chunk ?? running.task).title}: click here if you are. Otherwise it pauses in 10 minutes.`,
+    buttons: [{ title: 'Still working' }, { title: 'Pause' }],
+    requireInteraction: true,
+  });
+}
 
 async function sendSelection(text: string, tabWindowId: number | undefined) {
   // Some pages, such as PDFs, don't say which window they are in.
@@ -71,10 +119,20 @@ async function sendSelection(text: string, tabWindowId: number | undefined) {
   }
 }
 
-async function scheduleAlarm(tasks: Task[]) {
-  const running = findRunning(tasks);
+/** Works out every alarm again from the saved tasks, and takes back a question that no longer applies. */
+async function schedule(tasks: Task[]) {
   const now = Date.now();
-  const left = running ? running.chunk.estimateMin * 60_000 - elapsedMs(running.chunk, now) : 0;
-  if (left > 0) await browser.alarms.create(ALARM, { when: now + left });
-  else await browser.alarms.clear(ALARM);
+  const running = findRunning(tasks);
+  const times = running && wakeTimes(running.stopwatch, running.limitMin);
+  const waiting = running !== null && isCheckWaiting(running.stopwatch, now);
+
+  const setAlarm = (name: string, when: number | null | undefined) =>
+    when != null ? browser.alarms.create(name, { when }) : browser.alarms.clear(name);
+  const ifAhead = (when: number | null | undefined) => (when != null && when > now ? when : null);
+  await Promise.all([
+    setAlarm(TIME_UP, ifAhead(times?.timeUp)),
+    setAlarm(CHECK, ifAhead(times?.check)),
+    setAlarm(PAUSE, times?.pause), // even if it is late, such as after sleep
+    waiting ? undefined : browser.notifications.clear(CHECK),
+  ]);
 }

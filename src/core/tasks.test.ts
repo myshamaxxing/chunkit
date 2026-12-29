@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import {
-  acceptSuggestions, addChunk, addDetails, applyPlan, cleanEstimate, elapsedMs, findCurrent,
-  findRunning, finishChunk, newTask, newTaskFromText, pauseChunk, recoverAfterRestart, renameTask,
-  startChunk,
+  acceptSuggestions, addChunk, addDetails, applyPlan, cleanTimeLimit, editChunk, findCurrent,
+  findRunning, finishChunk, newTask, newTaskFromText, pause, recoverAfterRestart, renameTask,
+  reopenChunk, startChunk,
 } from './tasks';
+import { elapsedMs } from './stopwatch';
 import type { Chunk, Task } from './types';
 
 const NOW = 1_000_000;
@@ -12,7 +13,7 @@ const MINUTE = 60_000;
 /** One task called "Essay" with a chunk for each title, 10 minutes each. */
 function essayWith(...titles: string[]): Task[] {
   const task = newTask('Essay', NOW);
-  return titles.reduce((tasks, title) => addChunk(tasks, task.id, title, 10), [task]);
+  return titles.reduce((tasks, title) => addChunk(tasks, task.id, title, 10, NOW), [task]);
 }
 
 function chunk(tasks: Task[], title: string): Chunk {
@@ -32,7 +33,7 @@ describe('stopwatch', () => {
     let tasks = essayWith('Outline');
     const { id } = chunk(tasks, 'Outline');
     tasks = startChunk(tasks, id, NOW);
-    tasks = pauseChunk(tasks, id, NOW + 5000);
+    tasks = pause(tasks, id, NOW + 5000);
     tasks = startChunk(tasks, id, NOW + 60_000);
     expect(elapsedMs(chunk(tasks, 'Outline'), NOW + 62_000)).toBe(7000);
   });
@@ -41,7 +42,7 @@ describe('stopwatch', () => {
     let tasks = essayWith('Outline', 'Intro');
     tasks = startChunk(tasks, chunk(tasks, 'Outline').id, NOW);
     tasks = startChunk(tasks, chunk(tasks, 'Intro').id, NOW + 5000);
-    expect(findRunning(tasks)?.chunk.title).toBe('Intro');
+    expect(findRunning(tasks)?.chunk?.title).toBe('Intro');
     expect(elapsedMs(chunk(tasks, 'Outline'), NOW + 99_000)).toBe(5000);
   });
 
@@ -58,18 +59,18 @@ describe('the chunk kept on screen', () => {
   test('is still there after pausing', () => {
     let tasks = essayWith('Outline');
     const { id } = chunk(tasks, 'Outline');
-    tasks = pauseChunk(startChunk(tasks, id, NOW), id, NOW + 5000);
+    tasks = pause(startChunk(tasks, id, NOW), id, NOW + 5000);
     expect(findRunning(tasks)).toBeNull();
-    expect(findCurrent(tasks)?.chunk.title).toBe('Outline');
+    expect(findCurrent(tasks)?.chunk?.title).toBe('Outline');
   });
 
   test('is replaced when another chunk starts, and does not come back when that one is done', () => {
-    let tasks = essayWith('Outline', 'Intro');
+    let tasks = essayWith('Outline', 'Intro', 'Draft');
     const outline = chunk(tasks, 'Outline').id;
     const intro = chunk(tasks, 'Intro').id;
-    tasks = pauseChunk(startChunk(tasks, outline, NOW), outline, NOW + 5000);
+    tasks = pause(startChunk(tasks, outline, NOW), outline, NOW + 5000);
     tasks = startChunk(tasks, intro, NOW + 6000);
-    expect(findCurrent(tasks)?.chunk.title).toBe('Intro');
+    expect(findCurrent(tasks)?.chunk?.title).toBe('Intro');
     expect(findCurrent(finishChunk(tasks, intro, NOW + 7000))).toBeNull();
   });
 });
@@ -86,7 +87,7 @@ describe('reopening the browser with a stopwatch left on', () => {
   test('never takes away time that was already saved', () => {
     let tasks = essayWith('Outline');
     const { id } = chunk(tasks, 'Outline');
-    tasks = pauseChunk(startChunk(tasks, id, NOW), id, NOW + 25 * MINUTE);
+    tasks = pause(startChunk(tasks, id, NOW), id, NOW + 25 * MINUTE);
     tasks = startChunk(tasks, id, NOW + 30 * MINUTE);
     tasks = recoverAfterRestart(tasks, NOW + 600 * MINUTE);
     expect(chunk(tasks, 'Outline').loggedMs).toBe(25 * MINUTE);
@@ -94,7 +95,7 @@ describe('reopening the browser with a stopwatch left on', () => {
 });
 
 describe('task titles', () => {
-  const PLAN = { title: 'French Revolution Essay', chunks: ['Find five sources'] };
+  const PLAN = { title: 'French Revolution Essay', chunks: [{ title: 'Find five sources' }] };
 
   test('selected text uses its opening words until the AI names it', () => {
     const task = newTaskFromText(
@@ -116,15 +117,35 @@ describe('task titles', () => {
 describe('suggestions', () => {
   test('all get the chosen chunk length, and only the picked ones become chunks', () => {
     const task = newTask('Essay', NOW);
-    let tasks = applyPlan([task], task.id, { title: '', chunks: ['Outline', 'Intro'] }, 45);
-    expect(tasks[0]?.suggestions.map((s) => s.estimateMin)).toEqual([45, 45]);
+    let tasks = applyPlan([task], task.id, { title: '', chunks: [{ title: 'Outline' }, { title: 'Intro' }] }, 45);
+    expect(tasks[0]?.suggestions.map((s) => s.timeLimitMin)).toEqual([45, 45]);
 
-    tasks = acceptSuggestions(tasks, task.id, tasks[0]!.suggestions.slice(1));
-    expect(tasks[0]?.chunks.map((c) => [c.title, c.estimateMin])).toEqual([['Intro', 45]]);
+    tasks = acceptSuggestions(tasks, task.id, tasks[0]!.suggestions.slice(1), NOW);
+    expect(tasks[0]?.chunks.map((c) => [c.title, c.timeLimitMin])).toEqual([['Intro', 45]]);
     expect(tasks[0]?.suggestions).toEqual([]);
   });
 });
 
+describe('time limits', () => {
+  test('can be changed while a chunk is running or paused', () => {
+    let tasks = essayWith('Outline');
+    const { id } = chunk(tasks, 'Outline');
+    tasks = editChunk(startChunk(tasks, id, NOW), id, { timeLimitMin: 20 }, NOW);
+    expect(chunk(tasks, 'Outline').timeLimitMin).toBe(20);
+    tasks = editChunk(pause(tasks, id, NOW + 5000), id, { timeLimitMin: 25 }, NOW);
+    expect(chunk(tasks, 'Outline')).toMatchObject({ timeLimitMin: 25, loggedMs: 5000, paused: true });
+  });
+
+  test('are fixed once the chunk is done, until that is undone', () => {
+    let tasks = essayWith('Outline', 'Intro');
+    const { id } = chunk(tasks, 'Outline');
+    tasks = editChunk(finishChunk(tasks, id, NOW), id, { title: 'Plan', timeLimitMin: 20 }, NOW);
+    expect(chunk(tasks, 'Plan').timeLimitMin).toBe(10);
+    tasks = editChunk(reopenChunk(tasks, id), id, { timeLimitMin: 20 }, NOW);
+    expect(chunk(tasks, 'Plan').timeLimitMin).toBe(20);
+  });
+});
+
 test.each([[0, 1], [-5, 1], [12.4, 12], [9999, 480]])('%d minutes is saved as %d', (typed, saved) => {
-  expect(cleanEstimate(typed)).toBe(saved);
+  expect(cleanTimeLimit(typed)).toBe(saved);
 });
