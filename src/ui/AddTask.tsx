@@ -71,16 +71,22 @@ export default function AddTask({ onAdded, withFile = false }: Props) {
             submit();
           }}
         />
+        {withFile && (
+          <>
+            <button
+              className="btn"
+              type="button"
+              title="Upload a .txt file"
+              aria-label="Upload a .txt file"
+              onClick={() => fileInput.current?.click()}
+            >
+              📄
+            </button>
+            <input ref={fileInput} hidden type="file" accept=".txt,text/plain" onChange={readFile} />
+          </>
+        )}
         <button className="btn">Add</button>
       </div>
-      {withFile && (
-        <>
-          <button className="btn self-start" type="button" onClick={() => fileInput.current?.click()}>
-            Upload a .txt file
-          </button>
-          <input ref={fileInput} hidden type="file" accept=".txt,text/plain" onChange={readFile} />
-        </>
-      )}
       {error && <p role="alert">{error}</p>}
     </form>
   );
