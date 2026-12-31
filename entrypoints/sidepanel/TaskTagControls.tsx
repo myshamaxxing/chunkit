@@ -1,7 +1,8 @@
 // The controls that lenses add to a task.
-import { hasSlot, PRIORITIES, SIZES, todaySize, type Lenses } from '@/src/core/lenses';
+import { KINDS, type Kind } from '@/src/core/kinds';
+import { DAY_PARTS, dayPart, hasSlot, PRIORITIES, SIZES, todaySize, type Lenses } from '@/src/core/lenses';
 import { planToday, tagTask } from '@/src/core/tasks';
-import type { Priority, Task, TodaySize } from '@/src/core/types';
+import type { DayPart, Priority, Task, TodaySize } from '@/src/core/types';
 import { changeTasks } from '@/src/lib/store';
 import { useToday } from '@/src/ui/hooks';
 
@@ -40,6 +41,26 @@ export default function TaskTagControls({ task, tasks, lenses }: Props) {
           value={size}
           options={SIZES.map((s) => ({ ...s, full: s.id !== size && !hasSlot(tasks, s.id, day) }))}
           onChange={(next?: TodaySize) => changeTasks((t) => planToday(t, task.id, next ?? null, day))}
+        />
+      )}
+      {lenses.batches && (
+        <Choice
+          label="Kind of work"
+          none="No kind"
+          value={task.kind}
+          options={KINDS}
+          onChange={(kind?: Kind) => changeTasks((t) => tagTask(t, task.id, { kind }))}
+        />
+      )}
+      {lenses.blocks && (
+        <Choice
+          label="Part of the day"
+          none="Any time"
+          value={dayPart(task, day)}
+          options={DAY_PARTS}
+          onChange={(part?: DayPart) =>
+            changeTasks((t) => tagTask(t, task.id, { block: part && { day, part } }))
+          }
         />
       )}
     </div>

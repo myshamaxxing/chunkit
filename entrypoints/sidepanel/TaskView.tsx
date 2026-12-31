@@ -24,7 +24,7 @@ import { suggestChunks } from '@/src/lib/suggest';
 import EditableText from '@/src/ui/EditableText';
 import { useStored } from '@/src/ui/hooks';
 import { ChunkButtons, TaskButtons } from '@/src/ui/WorkButtons';
-import AskStars from './AskStars';
+import { AskStars } from './LensAi';
 import TaskTagControls, { StarButton } from './TaskTagControls';
 
 interface Props {

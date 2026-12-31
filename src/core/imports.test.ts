@@ -5,7 +5,7 @@ import {
 import { applyPlan, newTask } from './tasks';
 
 const LONG = 'Write a 1500-word essay comparing two causes of the French Revolution, with five sources and a bibliography.';
-const PLAN = { title: 'French Revolution Essay', chunks: ['Find five sources'] };
+const PLAN = { title: 'French Revolution Essay', chunks: [{ title: 'Find five sources' }] };
 
 test('only one short line counts as a title', () => {
   expect(isTitle('  Buy milk ')).toBe(true);
@@ -57,6 +57,10 @@ test('picked tasks go on top in the order they were found, and leave what was th
   expect(tasks.map((t) => t.title)).toEqual(['A', 'B', 'Old']);
   expect(tasks[0]).toMatchObject({ createdAt: 5, chunks: [], finishedAt: null });
   expect(tasks[2]).toBe(old);
+});
+
+test('a kind the AI found goes with the task', () => {
+  expect(addFound([], [{ id: 'f', title: 'Email Jo', kind: 'messages' }], 0)[0]!.kind).toBe('messages');
 });
 
 test('text dismissed while it is being looked through does not come back', () => {

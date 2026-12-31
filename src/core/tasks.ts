@@ -1,15 +1,17 @@
 // Every change to the task list is a function here: old list in, new list out.
 import * as watch from './stopwatch';
+import type { Kind } from './kinds';
 import { hasSlot } from './lenses';
 import type { Chunk, ChunkTags, Plan, Stopwatch, Suggestion, Task, TaskTags, TodaySize } from './types';
 
-function newChunk(title: string): Chunk {
+function newChunk(title: string, kind?: Kind): Chunk {
   return {
     id: crypto.randomUUID(),
     title,
     loggedMs: 0,
     runningSince: null,
     doneAt: null,
+    ...(kind && { kind }),
   };
 }
 
@@ -103,6 +105,13 @@ export function setStars(tasks: Task[], askedIds: string[], starredIds: string[]
   return tasks.map((t) => (t.finishedAt !== null ? t : { ...mark(t), chunks: t.chunks.map(mark) }));
 }
 
+/** Gives tasks the kind the AI found, unless they got one in the meantime. */
+export function setKinds(tasks: Task[], kinds: Record<string, Kind>): Task[] {
+  return tasks.map((t) =>
+    t.finishedAt === null && !t.kind && kinds[t.id] ? { ...t, kind: kinds[t.id] } : t,
+  );
+}
+
 // --- Suggestions ---
 
 /**
@@ -111,7 +120,7 @@ export function setStars(tasks: Task[], askedIds: string[], starredIds: string[]
  */
 export function applyPlan(tasks: Task[], taskId: string, plan: Plan, replacing?: string[]): Task[] {
   return updateTask(tasks, taskId, (t) => {
-    const suggestions: Suggestion[] = plan.chunks.map((title) => ({ id: crypto.randomUUID(), title }));
+    const suggestions: Suggestion[] = plan.chunks.map((c) => ({ id: crypto.randomUUID(), ...c }));
     const named = t.details && !t.titleSettled && plan.title;
     return { ...t, suggestions, replacing, ...(named && { title: named, titleSettled: true }) };
   });
@@ -143,7 +152,7 @@ function replaceChunks(task: Task, oldIds: string[], added: Chunk[], now: number
 /** Turn the picked suggestions into chunks and drop the rest. Picking none changes no chunks. */
 export function acceptSuggestions(tasks: Task[], taskId: string, picked: Suggestion[], now: number): Task[] {
   return updateTask(tasks, taskId, (t) => {
-    const chunks = picked.map((s) => newChunk(s.title));
+    const chunks = picked.map((s) => newChunk(s.title, s.kind));
     return { ...replaceChunks(t, t.replacing ?? [], chunks, now), suggestions: [], replacing: undefined };
   });
 }

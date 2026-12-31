@@ -30,8 +30,8 @@ export default function ApiKeySettings() {
         Used to find tasks in text you import, and to suggest chunks. It’s stored unencrypted in this
         browser and sent only to Anthropic. The text you import goes with it, and when you ask for
         chunks, so do the task’s name,
-        details and chunks. Asking for stars sends the names of the tasks or chunks
-        to choose from. Your times never leave this browser.
+        details and chunks. Asking for stars, or to sort tasks by kind, sends the names
+        of the tasks or chunks involved. Your times never leave this browser.
       </p>
       <div className="row">
         <button className="btn">Save</button>

@@ -121,9 +121,9 @@ function screen(page: Page) {
 }
 
 type Reply =
-  | { title: string; chunks: string[] }
+  | { title: string; chunks: { title: string; kind?: string }[] }
   | { picks: number[] }
-  | { tasks: { title: string; details: string }[] }
+  | { tasks: ({ title: string; details: string } | { number: number; kind: string })[] }
   | { status: number };
 
 /** Stands in for Claude, so tests are free and never use the network. Returns the messages sent. */

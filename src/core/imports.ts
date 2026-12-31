@@ -68,9 +68,10 @@ export function removeImport(imports: Import[], id: string): Import[] {
 
 /** Puts the picked tasks at the top of the list, in the order they were found. */
 export function addFound(tasks: Task[], picked: FoundTask[], now: number): Task[] {
-  const added = picked.map(({ title, details, provisional }) => ({
+  const added = picked.map(({ title, details, kind, provisional }) => ({
     ...newTask(title, now),
     ...(details && { details }),
+    ...(kind && { kind }),
     ...(!provisional && { titleSettled: true }),
   }));
   return [...added, ...tasks];

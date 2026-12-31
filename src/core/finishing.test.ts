@@ -110,7 +110,7 @@ describe('finishing a task', () => {
       renameChunk(tasks, chunkId, 'X'), reopenChunk(tasks, chunkId),
       startChunk(tasks, chunkId, NOW), startTask(tasks, taskId, NOW), undoFinish(tasks, taskId),
       finishTask(tasks, taskId, NOW + 9), finishChunk(tasks, chunkId, NOW + 9),
-      applyPlan(tasks, taskId, { title: 'X', chunks: ['X'] }),
+      applyPlan(tasks, taskId, { title: 'X', chunks: [{ title: 'X' }] }),
     ];
     for (const after of attempts) expect(after).toEqual(tasks);
     expect(deleteTask(tasks, taskId)).toEqual([]);

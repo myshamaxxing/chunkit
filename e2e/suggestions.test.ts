@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import { fakeClaude } from './app';
 import { test } from './fixture';
 
-const REPLY = { title: 'French Revolution Essay', chunks: ['Find five sources', 'Skip me'] };
+const REPLY = { title: 'French Revolution Essay', chunks: [{ title: 'Find five sources' }, { title: 'Skip me' }] };
 
 test('type a task, add details, get suggestions, and keep only the picked ones', async ({ app }) => {
   const { panel } = app;
@@ -43,7 +43,7 @@ test('"Chunk more" swaps unfinished chunks for smaller ones, and keeps done ones
   const { panel } = app;
   await app.saveApiKey();
   await app.saveTasks(essay);
-  const sent = await fakeClaude(panel.page, { title: '', chunks: ['Open a doc', 'List points', 'Write a line'] });
+  const sent = await fakeClaude(panel.page, { title: '', chunks: [{ title: 'Open a doc' }, { title: 'List points' }, { title: 'Write a line' }] });
   await panel.openTask();
   await panel.click('Chunk more');
   await panel.sees('will replace your unfinished ones');
@@ -66,7 +66,7 @@ test('chunks that cannot get smaller are left as they are', async ({ app }) => {
   const { panel } = app;
   await app.saveApiKey();
   await app.saveTasks(essay);
-  await fakeClaude(panel.page, { title: '', chunks: ['Intro', 'Draft'] });
+  await fakeClaude(panel.page, { title: '', chunks: [{ title: 'Intro' }, { title: 'Draft' }] });
   await panel.openTask();
   await panel.click('Chunk more');
   await panel.sees('about as small as they get');

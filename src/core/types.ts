@@ -1,4 +1,5 @@
 // Data model. Plain TypeScript: no extension or React code in src/core.
+import type { Kind } from './kinds';
 
 /** What a chunk, or a task without chunks, saves about its time. See stopwatch.ts. */
 export interface Stopwatch {
@@ -18,21 +19,27 @@ export interface Stopwatch {
 export interface ChunkTags {
   /** 80/20: one of the few that matter most. */
   starred?: boolean;
+  /** The kind of work, for putting similar things together. */
+  kind?: Kind;
 }
 
 export type Priority = 'both' | 'important' | 'urgent' | 'neither';
 export type TodaySize = 'big' | 'medium' | 'small';
+export type DayPart = 'morning' | 'afternoon' | 'evening';
 
 /** The same for a task. Each belongs to a lens (see lenses.ts) and stays when that is switched off. */
 export interface TaskTags extends ChunkTags {
   priority?: Priority;
   /** Only counts on that day. */
   today?: { day: string; size: TodaySize };
+  /** Time blocking. Only counts on that day. */
+  block?: { day: string; part: DayPart };
 }
 
 export interface Suggestion {
   id: string;
   title: string;
+  kind?: Kind;
 }
 
 export interface Chunk extends Stopwatch, ChunkTags {
@@ -64,13 +71,14 @@ export interface Task extends Stopwatch, TaskTags {
 /** What the AI sends back. */
 export interface Plan {
   title: string;
-  chunks: string[];
+  chunks: { title: string; kind?: Kind }[];
 }
 
 /** A possible task found in imported text. */
 export interface FoundTask {
   id: string;
   title: string;
+  kind?: Kind;
   /** The part of the text about this task. */
   details?: string;
   /** The title is only the opening words, so the AI may still replace it. */
