@@ -3,10 +3,9 @@
 // Chrome shuts this down when idle, so it keeps no state: only alarms and saved data.
 import { newImport } from '@/src/core/imports';
 import { isCheckWaiting, wakeTimes } from '@/src/core/stopwatch';
-import {
-  findRunning, pause, pauseForgotten, recoverAfterRestart, stillWorking,
-} from '@/src/core/tasks';
+import { findRunning, pauseForgotten, recoverAfterRestart, stillWorking } from '@/src/core/tasks';
 import type { Task } from '@/src/core/types';
+import { pauseNow } from '@/src/lib/actions';
 import { findDetailsTarget } from '@/src/lib/detailsTarget';
 import { addedTextItem, changeImports, changeTasks, openRequestItem, tasksItem } from '@/src/lib/store';
 
@@ -54,10 +53,8 @@ export default defineBackground(() => {
 });
 
 async function pauseRunning() {
-  await changeTasks((tasks) => {
-    const running = findRunning(tasks);
-    return running ? pause(tasks, (running.chunk ?? running.task).id, Date.now()) : tasks;
-  });
+  const running = findRunning(await tasksItem.getValue());
+  if (running) await pauseNow((running.chunk ?? running.task).id);
 }
 
 async function askIfStillWorking() {

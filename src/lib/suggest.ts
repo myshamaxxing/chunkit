@@ -1,9 +1,8 @@
 // Asks Claude to break a task into chunks, or to break its unfinished chunks down further.
-import { readKind } from '../core/kinds';
 import { unfinishedChunks } from '../core/tasks';
 import type { Plan, Task } from '../core/types';
+import { readTags, TAG_RULES, TAG_SCHEMA } from './aiTags';
 import { askClaude } from './claude';
-import { KIND_RULE, KIND_SCHEMA } from './findKinds';
 
 const SYSTEM = `You break one task into chunks for someone with ADHD, who finds starting hard.
 
@@ -11,7 +10,7 @@ const SYSTEM = `You break one task into chunks for someone with ADHD, who finds 
 - Each chunk is small enough to start without dread and to do in one sitting.
 - Each chunk starts with a verb and says concretely what to do, in under 15 words.
 - Give the chunks in the order they should be done, and make the first one the easiest to start.
-- ${KIND_RULE}
+- ${TAG_RULES}
 - Never mention how long anything takes.
 - Also give the task a short, clear title of 2 to 8 words. If the details already name it, use that name.
 
@@ -32,8 +31,8 @@ const SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { title: { type: 'string' }, kind: KIND_SCHEMA },
-        required: ['title', 'kind'],
+        properties: { title: { type: 'string' }, ...TAG_SCHEMA },
+        required: ['title', 'kind', 'quick'],
         additionalProperties: false,
       },
     },
@@ -82,6 +81,6 @@ function readPlan(answer: unknown): Plan {
     title: typeof title === 'string' ? title.trim() : '',
     chunks: (Array.isArray(chunks) ? chunks : [])
       .filter((c) => typeof c?.title === 'string' && c.title.trim() !== '')
-      .map((c) => ({ title: c.title.trim(), kind: readKind(c.kind) })),
+      .map((c) => ({ title: c.title.trim(), ...readTags(c) })),
   };
 }

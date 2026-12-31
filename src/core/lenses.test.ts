@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { dayOf, groupTasks, hasSlot, viewsFor, type ListView, type Lenses } from './lenses';
-import { addChunk, finishTask, newTask, planToday, setKinds, setStars, tagTask } from './tasks';
+import { dayOf, groupTasks, hasSlot, quickChunks, viewsFor, type ListView, type Lenses } from './lenses';
+import { addChunk, finishChunk, finishTask, newTask, planToday, setKinds, setStars, tagChunk, tagTask } from './tasks';
 import type { Task } from './types';
 
 const TODAY = 'Mon Jan 05 2026';
@@ -77,4 +77,16 @@ test('blocks place tasks in a part of the day, only for that day', () => {
   const tasks = tagTask(tasksCalled('A', 'B'), 'A', { block: { day: TODAY, part: 'evening' } });
   expect(shown(tasks, 'blocks')).toEqual({ Morning: [], Afternoon: [], Evening: ['A'], 'Any time': ['B'] });
   expect(shown(tasks, 'blocks', {}, TOMORROW)).toMatchObject({ Evening: [], 'Any time': ['A', 'B'] });
+});
+
+test('quick wins hold tiny tasks, and tiny chunks that are not done yet', () => {
+  let tasks = tagTask(tasksCalled('A', 'B'), 'B', { quick: true });
+  expect(shown(tasks, 'quick')).toEqual({ 'Quick wins': ['B'], 'Everything else': ['A'] });
+
+  for (const title of ['x', 'y', 'z']) tasks = addChunk(tasks, 'A', title, 0);
+  const [x, y] = tasks[0]!.chunks.map((c) => c.id);
+  tasks = tagChunk(tagChunk(tasks, x!, { quick: true }), y!, { quick: true });
+  tasks = finishChunk(tasks, x!, 1);
+  expect(quickChunks(tasks).map((q) => q.chunk.title)).toEqual(['y']);
+  expect(quickChunks(finishTask(tasks, 'A', 2))).toEqual([]);
 });

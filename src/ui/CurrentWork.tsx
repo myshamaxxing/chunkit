@@ -2,9 +2,9 @@
 // Used by popup and side panel.
 import { formatClock } from '../core/log';
 import { elapsedMs, isCheckWaiting } from '../core/stopwatch';
-import { findCurrent, pause, renameChunk, stillWorking } from '../core/tasks';
+import { findCurrent, renameChunk, stillWorking } from '../core/tasks';
 import type { Task } from '../core/types';
-import { finishChunkNow, finishTaskNow, startChunkNow, startTaskNow } from '../lib/actions';
+import { finishChunkNow, finishTaskNow, pauseNow, startChunkNow, startTaskNow } from '../lib/actions';
 import { changeTasks } from '../lib/store';
 import EditableText from './EditableText';
 import { useNow } from './hooks';
@@ -42,7 +42,7 @@ export default function CurrentWork({ tasks }: { tasks: Task[] }) {
       )}
       <div className="row flex-wrap">
         {running ? (
-          <button className="btn" onClick={() => changeTasks((t) => pause(t, id, Date.now()))}>Pause</button>
+          <button className="btn" onClick={() => pauseNow(id)}>Pause</button>
         ) : (
           <button className="btn" onClick={() => (chunk ? startChunkNow(id) : startTaskNow(id))}>Resume</button>
         )}

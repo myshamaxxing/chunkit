@@ -85,3 +85,38 @@ test('time blocking: a task can be put in a part of the day', async ({ app }) =>
   await panel.page.waitForFunction(() => /Afternoon\s+Essay/.test(document.body.innerText));
   await panel.page.waitForFunction(() => !/Any time\s+Essay/.test(document.body.innerText));
 });
+
+test('2-minute rule: a chunk marked as quick can be done from the quick wins', async ({ app }) => {
+  const { panel } = app;
+  const chunk = (title: string) => ({ id: title, title, loggedMs: 0, runningSince: null, doneAt: null });
+  await app.saveTasks([{ ...task('Essay'), chunks: [chunk('Open a doc'), chunk('Draft')] }]);
+  await switchOn(app, '2-minute rule');
+  await panel.click('Quick wins');
+  await panel.sees('Mark a task or chunk with ⚡');
+  await panel.openTask();
+  await panel.page.locator('li button[aria-label="Quick win"]').click();
+  await panel.page.waitForSelector('li button[aria-label="Quick win"][aria-pressed=true]');
+  await panel.click('Tasks');
+  await panel.sees('Quick chunks');
+  await panel.sees('Open a doc');
+  await panel.click('Done');
+  await panel.sees('50% · 1 of 2 chunks');
+  await panel.doesNotSee('Quick chunks');
+});
+
+test('Flowtime: pausing after a long stretch suggests a break, and only with the lens on', async ({ app }) => {
+  const { panel } = app;
+  const working = () => [{ ...task('Essay'), runningSince: Date.now() - 42 * 60_000, checkAtMs: 60 * 60_000 }];
+  await app.saveTasks(working());
+  await panel.click('Pause');
+  await panel.sees('Paused · Essay');
+  await panel.doesNotSee('A break of about');
+
+  await switchOn(app, 'Flowtime');
+  await app.saveTasks(working());
+  await panel.sees('Now · Essay');
+  await panel.click('Pause');
+  await panel.sees('You kept going for 42 min. A break of about 8 min would suit that.');
+  await panel.click('Resume');
+  await panel.doesNotSee('A break of about');
+});

@@ -20,6 +20,11 @@ export function elapsedMs(w: Stopwatch, now: number): number {
   return Math.max(w.loggedMs, Math.min(total, deadlineMs(w)));
 }
 
+/** Time since it was last started. */
+export function currentRunMs(w: Stopwatch, now: number): number {
+  return elapsedMs(w, now) - w.loggedMs;
+}
+
 function isForgotten(w: Stopwatch, now: number): boolean {
   return w.runningSince !== null && elapsedMs(w, now) >= deadlineMs(w);
 }

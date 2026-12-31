@@ -32,7 +32,7 @@ npm run build && npx vitest run --project browser e2e/editing.test.ts
 - **Stopwatch:** no ticking state is saved. Chunks and tasks store `loggedMs` plus `runningSince`, and `elapsedMs` in `src/core/stopwatch.ts` derives the rest. Only one runs at a time, and starting one stops all others. A task's own stopwatch only runs while it has no chunks.
 - **"Still working on this?"** is derived too: `checkAtMs` is the time spent at which to ask (60 minutes after starting or answering), and `elapsedMs` never counts more than 10 minutes past it.
 - **Finished tasks are locked** inside the rules: change tasks through `updateTask`, `updateChunk` or `mapWatches`, which skip finished ones. `undo` is on a task only while finishing can be undone.
-- **Start and finish** from the UI through `src/lib/actions.ts`, which also keeps the shared "Done!" message right.
+- **Start, pause and finish** from the UI through `src/lib/actions.ts`, which also keeps the shared "Done!" message right.
 - **Background worker:** Chrome kills it when idle, so it must hold no in-memory state. It re-derives its alarms (still working, pause) whenever tasks change.
 
 ### Importing tasks
@@ -57,7 +57,7 @@ Choices for a day are saved with that day's name and ignored on any other, so no
 
 ### AI suggestions
 
-`src/lib/claude.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. `findTasks.ts`, `suggest.ts`, `pickStars.ts` and `findKinds.ts` hold the prompts. 
+`src/lib/claude.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. `findTasks.ts`, `suggest.ts`, `pickStars.ts` and `findKinds.ts` hold the prompts, and `aiTags.ts` the tags asked for with every found task and suggested chunk. 
 
 When suggesting chunks, the AI returns a title and chunk titles, and decides how many suit the task. "Chunk more" uses the same call for the unfinished chunks: the ideas are saved with `replacing`, the ids they would replace, and nothing changes until the user accepts. Time on replaced chunks moves to the task's own `loggedMs`.
 

@@ -1,9 +1,10 @@
 // The main screen: add tasks, review imported ones, and see the list through the chosen view.
-import { groupTasks, viewsFor } from '@/src/core/lenses';
+import { groupTasks, quickChunks, viewsFor } from '@/src/core/lenses';
 import type { Import, Task } from '@/src/core/types';
 import { lensesItem, listViewItem } from '@/src/lib/store';
 import AddTask from '@/src/ui/AddTask';
 import { useStored, useToday } from '@/src/ui/hooks';
+import { ChunkButtons } from '@/src/ui/WorkButtons';
 import ImportReview from './ImportReview';
 import { AskKinds, AskStars } from './LensAi';
 import TaskRows from './TaskRows';
@@ -57,6 +58,7 @@ export default function TaskList({ tasks, imports, onOpenTask, onOpenSettings }:
           “Send to Task Chunker”.
         </p>
       )}
+      {view === 'quick' && <QuickChunks tasks={tasks} />}
       {groupTasks(tasks, view, lenses, day).map((group) => (
         <section key={group.heading.split(':')[0]} className="stack">
           {group.heading && <h2 className="font-semibold">{group.heading}</h2>}
@@ -68,6 +70,28 @@ export default function TaskList({ tasks, imports, onOpenTask, onOpenSettings }:
           />
         </section>
       ))}
+    </section>
+  );
+}
+
+/** Tiny chunks from any task, so one can be done without opening its task. */
+function QuickChunks({ tasks }: { tasks: Task[] }) {
+  const found = quickChunks(tasks);
+  if (found.length === 0) {
+    return <p className="muted">Mark a task or chunk with ⚡ if it takes about 2 minutes.</p>;
+  }
+  return (
+    <section className="stack">
+      <h2 className="font-semibold">Quick chunks</h2>
+      <ul className="stack">
+        {found.map(({ task, chunk }) => (
+          <li key={chunk.id} className="box">
+            <p className="font-semibold">{chunk.title}</p>
+            <p className="muted">{task.title}</p>
+            <div className="row pt-2"><ChunkButtons task={task} chunk={chunk} /></div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
