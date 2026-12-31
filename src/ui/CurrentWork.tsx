@@ -1,4 +1,4 @@
-// The chunk or big task being worked on, with its stopwatch. Stays on screen while paused.
+// The chunk or task being worked on, with its stopwatch. Stays on screen while paused.
 // Used by popup and side panel.
 import { formatClock } from '../core/log';
 import { elapsedMs, isCheckWaiting } from '../core/stopwatch';

@@ -8,7 +8,7 @@ import DoneMessage from '@/src/ui/DoneMessage';
 
 export default function App() {
   const tasks = useStored(tasksItem);
-  const [added, setAdded] = useState(false);
+  const [added, setAdded] = useState<'task' | 'import'>();
   const [windowId, setWindowId] = useState<number>();
 
   // Looked up early: the panel may only be opened directly inside the click.
@@ -27,8 +27,12 @@ export default function App() {
       <h1 className="text-lg font-semibold">Task Chunker</h1>
       <DoneMessage tasks={tasks} />
       <CurrentWork tasks={tasks} />
-      <AddTask onAdded={() => setAdded(true)} />
-      {added && <p role="status">Added. Open the panel to chunk it.</p>}
+      <AddTask onAdded={setAdded} />
+      {added && (
+        <p role="status">
+          {added === 'task' ? 'Added to your list.' : 'Saved. Open the panel to pick its tasks.'}
+        </p>
+      )}
       <button className="btn" onClick={openPanel}>Open panel</button>
     </main>
   );

@@ -1,13 +1,14 @@
 // Background service worker: the right-click menu, a notification when a chunk reaches its
 // time limit, and "Still working on this?" when a stopwatch has run far too long.
 // Chrome shuts this down when idle, so it keeps no state: only alarms and saved data.
+import { newImport } from '@/src/core/imports';
 import { isCheckWaiting, wakeTimes } from '@/src/core/stopwatch';
 import {
-  findRunning, newTaskFromText, pause, pauseForgotten, recoverAfterRestart, stillWorking,
+  findRunning, pause, pauseForgotten, recoverAfterRestart, stillWorking,
 } from '@/src/core/tasks';
 import type { Task } from '@/src/core/types';
 import { findDetailsTarget } from '@/src/lib/detailsTarget';
-import { addedTextItem, changeTasks, openRequestItem, tasksItem } from '@/src/lib/store';
+import { addedTextItem, changeImports, changeTasks, openRequestItem, tasksItem } from '@/src/lib/store';
 
 const TIME_UP = 'time-limit-reached';
 const CHECK = 'still-working'; // also the notification's id
@@ -105,16 +106,15 @@ async function sendSelection(text: string, tabWindowId: number | undefined) {
     return;
   }
 
-  const task = newTaskFromText(text, Date.now());
-  await changeTasks((tasks) => [task, ...tasks]);
-  await openRequestItem.setValue({ taskId: task.id, windowId });
+  await changeImports((imports) => [...imports, newImport(text)]);
+  await openRequestItem.setValue({ windowId });
 
   if (!(await opened)) {
     await browser.notifications.create({
       type: 'basic',
       iconUrl: browser.runtime.getURL('/icon/128.png'),
-      title: 'Task saved',
-      message: 'Click the Task Chunker icon, then Open panel, to see its chunks.',
+      title: 'Text saved',
+      message: 'Click the Task Chunker icon, then Open panel, to pick its tasks.',
     });
   }
 }

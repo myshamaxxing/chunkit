@@ -78,7 +78,14 @@ function screen(page: Page) {
     doesNotSee: (text: string) => has(text, false),
     click: (button: string) =>
       page.locator(`::-p-xpath(//button[normalize-space()="${button}"])`).setTimeout(8000).click(),
-    openTask: () => page.locator('li button').setTimeout(8000).click(),
+    openTask: () => page.locator('::-p-xpath(//li//button[normalize-space()="Open"])').setTimeout(8000).click(),
+
+    /** All at once, line breaks included, like pasting. */
+    async paste(label: string, text: string) {
+      const box = await page.waitForSelector(`::-p-aria([name="${label}"])`, { timeout: 8000 });
+      await box!.focus();
+      await page.keyboard.sendCharacter(text);
+    },
 
     /** Replace what is in the box with this label. */
     async fill(label: string, text: string) {
@@ -100,8 +107,13 @@ function screen(page: Page) {
   };
 }
 
+type Reply =
+  | { title: string; chunks: { title: string; minutes?: number }[] }
+  | { tasks: { title: string; details: string }[] }
+  | { status: number };
+
 /** Stands in for Claude, so tests are free and never use the network. Returns the messages sent. */
-export async function fakeClaude(page: Page, reply: { title: string; chunks: { title: string; minutes?: number }[] } | { status: number }) {
+export async function fakeClaude(page: Page, reply: Reply) {
   const sent: string[] = [];
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   await page.setRequestInterception(true);

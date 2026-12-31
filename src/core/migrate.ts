@@ -10,7 +10,7 @@ function renameEstimate<T>({ estimateMin, ...rest }: Old<T>): T {
 }
 
 /**
- * Version 2: "estimateMin" became "timeLimitMin", and big tasks got a stopwatch and an ending.
+ * Version 2: "estimateMin" became "timeLimitMin", and tasks got a stopwatch and an ending.
  * Nothing is finished automatically. Safe to run on tasks already upgraded.
  */
 export function upgradeToV2(saved: unknown, now: number): Task[] {

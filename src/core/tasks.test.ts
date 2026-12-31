@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   acceptSuggestions, addChunk, addDetails, applyPlan, cleanTimeLimit, editChunk, findCurrent,
-  findRunning, finishChunk, newTask, newTaskFromInput, newTaskFromText, pause, recoverAfterRestart, renameTask,
+  findRunning, finishChunk, newTask, pause, recoverAfterRestart, renameTask,
   reopenChunk, startChunk,
 } from './tasks';
 import { elapsedMs } from './stopwatch';
@@ -97,32 +97,9 @@ describe('reopening the browser with a stopwatch left on', () => {
 describe('task titles', () => {
   const PLAN = { title: 'French Revolution Essay', chunks: [{ title: 'Find five sources' }] };
 
-  test('selected text uses its opening words until the AI names it', () => {
-    const task = newTaskFromText(
-      'Write a 1500-word essay comparing two causes of the French Revolution.', NOW,
-    );
-    expect(task.title).toBe('Write a 1500-word essay comparing two causes of the French…');
-    expect(applyPlan([task], task.id, PLAN, 30)[0]?.title).toBe('French Revolution Essay');
-  });
-
-  test('a short line is just a title, with no details', () => {
-    const task = newTaskFromInput('  Write my essay ', NOW);
-    expect(task.title).toBe('Write my essay');
-    expect(task.details).toBeUndefined();
-  });
-
-  test('a pasted description becomes the details, and its heading or opening words the title', () => {
-    const headed = '# Checkout redesign PRD\n\nGoal: fewer steps.\n- Guest checkout';
-    expect(newTaskFromInput(headed, NOW)).toMatchObject({ title: 'Checkout redesign PRD', details: headed });
-
-    const long = 'Write a 1500-word essay comparing two causes of the French Revolution, with five sources and a bibliography.';
-    const task = newTaskFromInput(long, NOW);
-    expect(task).toMatchObject({ title: 'Write a 1500-word essay comparing two causes of the French…', details: long });
-    expect(applyPlan([task], task.id, PLAN, 30)[0]?.title).toBe('French Revolution Essay');
-  });
-
   test('the AI never replaces a title the user wrote', () => {
-    const renamed = newTaskFromText('Some assignment text', NOW);
+    const renamed = { ...newTask('Opening words…', NOW), details: 'Some assignment text' };
+    expect(applyPlan([renamed], renamed.id, PLAN, 30)[0]?.title).toBe('French Revolution Essay');
     expect(applyPlan(renameTask([renamed], renamed.id, 'Mine'), renamed.id, PLAN, 30)[0]?.title).toBe('Mine');
 
     const typed = newTask('My essay', NOW);

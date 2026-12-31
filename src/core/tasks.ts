@@ -28,32 +28,6 @@ export function newTask(title: string, now: number): Task {
   };
 }
 
-const MAX_TITLE = 60;
-/** Longer than this, or on several lines, is a description rather than a title. */
-const MAX_TYPED_TITLE = 100;
-
-/** A short first line above the rest is a heading, so use it. Otherwise use the opening words. */
-function provisionalTitle(text: string): string {
-  const [first = '', ...rest] = text.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  if (rest.length > 0 && first.length <= MAX_TYPED_TITLE) return first.replace(/^#+ /, '');
-  const words = [first, ...rest].join(' ');
-  if (words.length <= MAX_TITLE) return words;
-  return `${words.slice(0, MAX_TITLE).replace(/\s+\S*$/, '').replace(/[.,;:]+$/, '')}…`;
-}
-
-/** A task made from a description. Its title is a stand-in until the AI names it. */
-export function newTaskFromText(text: string, now: number): Task {
-  const details = text.trim();
-  return { ...newTask(provisionalTitle(details), now), details };
-}
-
-/** What was typed or pasted as a big task: a title, or a whole description. */
-export function newTaskFromInput(text: string, now: number): Task {
-  const clean = text.trim();
-  const isTitle = clean.length <= MAX_TYPED_TITLE && !clean.includes('\n');
-  return isTitle ? newTask(clean, now) : newTaskFromText(clean, now);
-}
-
 /** Every change to one task goes through here or mapWatches, so a finished one can't be changed. */
 function updateTask(tasks: Task[], taskId: string, change: (t: Task) => Task): Task[] {
   return tasks.map((t) => (t.id === taskId && t.finishedAt === null ? change(t) : t));
@@ -67,7 +41,7 @@ function updateChunk(tasks: Task[], chunkId: string, change: (c: Chunk) => Chunk
   );
 }
 
-/** Applies a change to every stopwatch: each unfinished big task's own, and its chunks'. */
+/** Applies a change to every stopwatch: each unfinished task's own, and its chunks'. */
 function mapWatches(
   tasks: Task[],
   change: <T extends Stopwatch & { id: string }>(w: T, limitMin: number | null) => T,
@@ -140,7 +114,7 @@ export function applyPlan(tasks: Task[], taskId: string, plan: Plan, chunkMin: n
   });
 }
 
-/** The first chunks stop the big task's own stopwatch. The time on it is kept. */
+/** The first chunks stop the task's own stopwatch. The time on it is kept. */
 function withChunks(task: Task, added: Chunk[], now: number): Task {
   if (added.length === 0) return task;
   return { ...watch.stop(task, now), chunks: [...task.chunks, ...added] };
@@ -166,7 +140,7 @@ export function deleteChunk(tasks: Task[], chunkId: string): Task[] {
   );
 }
 
-// --- Stopwatch: one thing at a time, across chunks and big tasks ---
+// --- Stopwatch: one thing at a time, across chunks and tasks ---
 
 function startOnly(tasks: Task[], id: string, now: number): Task[] {
   return mapWatches(endUndo(tasks), (w, limitMin) =>
@@ -182,13 +156,13 @@ export function startChunk(tasks: Task[], chunkId: string, now: number): Task[] 
   return canStart ? startOnly(tasks, chunkId, now) : tasks;
 }
 
-/** Start a big task that has no chunks. */
+/** Start a task that has no chunks. */
 export function startTask(tasks: Task[], taskId: string, now: number): Task[] {
   const canStart = tasks.some((t) => t.id === taskId && t.finishedAt === null && t.chunks.length === 0);
   return canStart ? startOnly(tasks, taskId, now) : tasks;
 }
 
-/** Pause a chunk or a big task. */
+/** Pause a chunk or a task. */
 export function pause(tasks: Task[], id: string, now: number): Task[] {
   return mapWatches(tasks, (w) => (w.id === id ? watch.pause(w, now) : w));
 }
@@ -218,7 +192,7 @@ function finish(task: Task, chunkId: string | null, now: number): Task {
   };
 }
 
-/** Mark a chunk done. The last one left finishes the big task too. */
+/** Mark a chunk done. The last one left finishes the task too. */
 export function finishChunk(tasks: Task[], chunkId: string, now: number): Task[] {
   // Nothing to do, such as a double tap: leave everything alone, including the chance to undo.
   const open = tasks.some(
@@ -236,12 +210,12 @@ export function finishChunk(tasks: Task[], chunkId: string, now: number): Task[]
   });
 }
 
-/** How many chunks finishing the big task now would skip. */
+/** How many chunks finishing the task now would skip. */
 export function chunksLeft(task: Task): number {
   return task.chunks.filter((c) => c.doneAt === null).length;
 }
 
-/** Mark a whole big task done, at any time. Chunks that weren't done count as skipped. */
+/** Mark a whole task done, at any time. Chunks that weren't done count as skipped. */
 export function finishTask(tasks: Task[], taskId: string, now: number): Task[] {
   if (!tasks.some((t) => t.id === taskId && t.finishedAt === null)) return tasks;
   return endUndo(tasks).map((t) => (t.id === taskId ? finish(t, null, now) : t));
@@ -274,7 +248,7 @@ export function reopenChunk(tasks: Task[], chunkId: string): Task[] {
 
 export interface Current {
   task: Task;
-  /** null when the big task itself is being timed. */
+  /** null when the task itself is being timed. */
   chunk: Chunk | null;
   stopwatch: Stopwatch;
   limitMin: number | null;
@@ -294,7 +268,7 @@ export function findRunning(tasks: Task[]): Current | null {
   return find(tasks, (w) => w.runningSince !== null);
 }
 
-/** What to keep on screen: the running chunk or big task, or the one that was paused. */
+/** What to keep on screen: the running chunk or task, or the one that was paused. */
 export function findCurrent(tasks: Task[]): Current | null {
   return findRunning(tasks) ?? find(tasks, (w) => w.paused === true);
 }
