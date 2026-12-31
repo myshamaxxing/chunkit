@@ -1,12 +1,13 @@
 // Lenses: optional ways of looking at the list. Each one is switched on in Settings.
-import type { Task, TodaySize } from './types';
+import { KINDS } from './kinds';
+import type { DayPart, Task, TodaySize } from './types';
 
-export type LensId = 'matrix' | 'stars' | 'today';
+export type LensId = 'matrix' | 'stars' | 'today' | 'batches' | 'blocks';
 export type Lenses = Partial<Record<LensId, boolean>>;
 
 interface Lens {
   id: LensId;
-  about: 'What to do';
+  about: 'What to do' | 'When to do it';
   name: string;
   description: string;
   /** The name of its own view of the list, if it has one. */
@@ -25,6 +26,14 @@ export const LENSES: Lens[] = [
   {
     id: 'today', about: 'What to do', name: '1-3-5', view: 'Today',
     description: 'Pick 1 big, 3 medium and 5 small tasks for today. It starts empty every day.',
+  },
+  {
+    id: 'batches', about: 'When to do it', name: 'Time batching', view: 'Batches',
+    description: 'See similar tasks together, such as all your emails, so you switch gears less.',
+  },
+  {
+    id: 'blocks', about: 'When to do it', name: 'Time blocking', view: 'Blocks',
+    description: 'Put tasks in the morning, afternoon or evening. No clock times. It starts empty every day.',
   },
 ];
 
@@ -49,6 +58,12 @@ export const SIZES = [
   { id: 'small', name: 'Small', slots: 5 },
 ] as const;
 
+export const DAY_PARTS = [
+  { id: 'morning', name: 'Morning' },
+  { id: 'afternoon', name: 'Afternoon' },
+  { id: 'evening', name: 'Evening' },
+] as const;
+
 /** Names the user's own calendar day, so choices made for "today" end by themselves overnight. */
 export function dayOf(now: number): string {
   return new Date(now).toDateString();
@@ -56,6 +71,10 @@ export function dayOf(now: number): string {
 
 export function todaySize(task: Task, day: string): TodaySize | undefined {
   return task.today?.day === day ? task.today.size : undefined;
+}
+
+export function dayPart(task: Task, day: string): DayPart | undefined {
+  return task.block?.day === day ? task.block.part : undefined;
 }
 
 /** Finished tasks keep their slot, so today stays at 1-3-5. */
@@ -93,6 +112,16 @@ export function groupTasks(tasks: Task[], view: ListView, lenses: Lenses, day: s
         }),
         { heading: 'Not today', tasks: having((t) => todaySize(t, day) === undefined) },
       ].filter((g) => g.heading !== 'Not today' || g.tasks.length > 0);
+    case 'batches':
+      return [
+        ...KINDS.map((k) => ({ heading: k.name, tasks: having((t) => t.kind === k.id) })),
+        { heading: 'No kind yet', tasks: having((t) => t.kind === undefined) },
+      ].filter((g) => g.tasks.length > 0);
+    case 'blocks':
+      return [
+        ...DAY_PARTS.map((p) => ({ heading: p.name, tasks: having((t) => dayPart(t, day) === p.id) })),
+        { heading: 'Any time', tasks: having((t) => dayPart(t, day) === undefined) },
+      ].filter((g) => g.heading !== 'Any time' || g.tasks.length > 0);
     default:
       return [{
         heading: '',

@@ -61,3 +61,27 @@ test('80/20: the AI stars tasks, which move to the top, and a star can be taken 
   await panel.page.click('li button[aria-label="Matters most"]');
   await panel.page.waitForFunction(() => document.querySelector('li')?.innerText.startsWith('Laundry'));
 });
+
+test('time batching: the AI sorts tasks that have no kind yet', async ({ app }) => {
+  const { panel } = app;
+  await app.saveApiKey();
+  await app.saveTasks([{ ...task('Pay rent'), kind: 'admin' }, task('Email Jo')]);
+  const sent = await fakeClaude(panel.page, { tasks: [{ number: 1, kind: 'messages' }] });
+  await switchOn(app, 'Time batching');
+  await panel.click('Batches');
+  await panel.sees('No kind yet');
+  await panel.click('Sort these by kind');
+  await panel.doesNotSee('No kind yet');
+  await panel.doesNotSee('Sort these by kind');
+  expect(sent).toEqual(['1. Email Jo']);
+});
+
+test('time blocking: a task can be put in a part of the day', async ({ app }) => {
+  const { panel } = app;
+  await app.saveTasks([task('Essay')]);
+  await switchOn(app, 'Time blocking');
+  await panel.click('Blocks');
+  await panel.choose('Part of the day', 'afternoon');
+  await panel.page.waitForFunction(() => /Afternoon\s+Essay/.test(document.body.innerText));
+  await panel.page.waitForFunction(() => !/Any time\s+Essay/.test(document.body.innerText));
+});

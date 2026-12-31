@@ -4,8 +4,8 @@ import type { Import, Task } from '@/src/core/types';
 import { lensesItem, listViewItem } from '@/src/lib/store';
 import AddTask from '@/src/ui/AddTask';
 import { useStored, useToday } from '@/src/ui/hooks';
-import AskStars from './AskStars';
 import ImportReview from './ImportReview';
+import { AskKinds, AskStars } from './LensAi';
 import TaskRows from './TaskRows';
 import TaskTagControls from './TaskTagControls';
 
@@ -50,6 +50,7 @@ export default function TaskList({ tasks, imports, onOpenTask, onOpenSettings }:
         </div>
       )}
       {lenses.stars && <AskStars what="tasks" items={unfinished} />}
+      {view === 'batches' && <AskKinds items={unfinished.filter((t) => !t.kind)} />}
       {unfinished.length === 0 && (
         <p className="muted">
           No tasks yet. Add one, or select text on any page, right-click it and choose

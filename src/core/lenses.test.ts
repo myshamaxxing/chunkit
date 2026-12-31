@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { dayOf, groupTasks, hasSlot, viewsFor, type ListView, type Lenses } from './lenses';
-import { addChunk, finishTask, newTask, planToday, setStars, tagTask } from './tasks';
+import { addChunk, finishTask, newTask, planToday, setKinds, setStars, tagTask } from './tasks';
 import type { Task } from './types';
 
 const TODAY = 'Mon Jan 05 2026';
@@ -65,4 +65,16 @@ test('starring chunks leaves the ones that were not asked about alone', () => {
   const [x, y] = tasks[0]!.chunks.map((c) => c.id);
   tasks = setStars(setStars(tasks, [x!], [x!]), [y!], [y!]);
   expect(tasks[0]!.chunks.map((c) => c.starred)).toEqual([true, true]);
+});
+
+test('batches put similar tasks together, and the AI never changes a kind the user chose', () => {
+  let tasks = tagTask(tasksCalled('A', 'B', 'C', 'D'), 'A', { kind: 'admin' });
+  tasks = setKinds(tasks, { A: 'home', B: 'messages', C: 'admin' });
+  expect(shown(tasks, 'batches')).toEqual({ 'Emails and calls': ['B'], Admin: ['A', 'C'], 'No kind yet': ['D'] });
+});
+
+test('blocks place tasks in a part of the day, only for that day', () => {
+  const tasks = tagTask(tasksCalled('A', 'B'), 'A', { block: { day: TODAY, part: 'evening' } });
+  expect(shown(tasks, 'blocks')).toEqual({ Morning: [], Afternoon: [], Evening: ['A'], 'Any time': ['B'] });
+  expect(shown(tasks, 'blocks', {}, TOMORROW)).toMatchObject({ Evening: [], 'Any time': ['A', 'B'] });
 });

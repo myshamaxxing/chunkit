@@ -96,7 +96,7 @@ describe('reopening the browser with a stopwatch left on', () => {
 });
 
 describe('task titles', () => {
-  const PLAN = { title: 'French Revolution Essay', chunks: ['Find five sources'] };
+  const PLAN = { title: 'French Revolution Essay', chunks: [{ title: 'Find five sources' }] };
 
   test('the AI never replaces a title the user wrote', () => {
     const renamed = { ...newTask('Opening words…', NOW), details: 'Some assignment text' };
@@ -111,17 +111,17 @@ describe('task titles', () => {
 describe('suggestions', () => {
   test('only the picked ones become chunks', () => {
     const task = newTask('Essay', NOW);
-    let tasks = applyPlan([task], task.id, { title: '', chunks: ['Outline', 'Intro'] });
+    let tasks = applyPlan([task], task.id, { title: '', chunks: [{ title: 'Outline', kind: 'writing' as const }, { title: 'Intro', kind: 'reading' as const }] });
     expect(tasks[0]?.chunks).toEqual([]);
     tasks = acceptSuggestions(tasks, task.id, tasks[0]!.suggestions.slice(1), NOW);
-    expect(tasks[0]?.chunks.map((c) => c.title)).toEqual(['Intro']);
+    expect(tasks[0]?.chunks.map((c) => [c.title, c.kind])).toEqual([['Intro', 'reading']]);
     expect(tasks[0]?.suggestions).toEqual([]);
   });
 });
 
 describe('chunk more', () => {
   const titles = (tasks: Task[]) => tasks[0]!.chunks.map((c) => c.title);
-  const PIECES = { title: '', chunks: ['Open a doc', 'List points', 'Write a line'] };
+  const PIECES = { title: '', chunks: [{ title: 'Open a doc' }, { title: 'List points' }, { title: 'Write a line' }] };
 
   /** Outline is done. Smaller chunks are waiting to replace Intro and Draft. */
   function asked() {

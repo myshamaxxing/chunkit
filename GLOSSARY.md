@@ -57,3 +57,14 @@ One of the few tasks or chunks that matter most, chosen by the AI or the user.
 **Today**:
 The tasks picked for the current day as 1 big, 3 medium and 5 small. A finished one keeps its slot. The choice ends overnight, and a task that wasn't finished is never called late.
 _Avoid_: Due, overdue
+
+**Kind**:
+The sort of work a task or chunk mainly is, such as writing, admin, or emails and calls. The AI suggests it and the user can change it.
+_Avoid_: Category, type, label
+
+**Batch**:
+The unfinished tasks of one kind, shown together.
+
+**Block**:
+The part of the current day a task is put in: morning, afternoon or evening. It has no clock times and ends overnight.
+_Avoid_: Slot (that is for 1-3-5), schedule
