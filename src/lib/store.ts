@@ -1,6 +1,7 @@
 // Saved data. Popup, side panel and background all share it through browser storage.
 import { storage } from '#imports';
 import { upgradeToV3 } from '../core/migrate';
+import type { RemedyCounts } from '../core/boring';
 import type { Lenses, ListView } from '../core/lenses';
 import type { Import, Task } from '../core/types';
 
@@ -26,6 +27,9 @@ export const apiKeyItem = storage.defineItem<string>('local:apiKey', { fallback:
 export const lensesItem = storage.defineItem<Lenses>('local:lenses', { fallback: {} });
 /** The last view of the list the user chose. */
 export const listViewItem = storage.defineItem<ListView>('local:listView', { fallback: 'list' });
+
+/** Which remedies for boring work the user picks, to offer the favourite first. */
+export const remedyCountsItem = storage.defineItem<RemedyCounts>('local:remedyCounts', { fallback: {} });
 
 /** What was just done, for the message in the popup and side panel. No chunkId: the task itself. */
 export interface LastDone {

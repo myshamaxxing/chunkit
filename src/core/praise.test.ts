@@ -8,8 +8,10 @@ test.each([
   [0, 'Done!'],
   [5000, 'Done in under a minute!'],
   [18.4 * MINUTE, 'Done! 18 min.'],
-])('after %d ms it says "%s"', (spent, message) => {
-  expect(doneMessage(spent)).toBe(message);
+  [18 * MINUTE, 'Done! 18 min. Faster than last time!', 20 * MINUTE],
+  [21 * MINUTE, 'Done! 21 min.', 20 * MINUTE], // slower is never pointed out
+])('after %d ms it says "%s"', (spent, message, toBeat?: number) => {
+  expect(doneMessage(spent, toBeat)).toBe(message);
 });
 
 test('chunks done today go by the local calendar day', () => {

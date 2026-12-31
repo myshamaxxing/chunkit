@@ -69,6 +69,6 @@ test('chunks that cannot get smaller are left as they are', async ({ app }) => {
   await fakeClaude(panel.page, { title: '', chunks: [{ title: 'Intro' }, { title: 'Draft' }] });
   await panel.openTask();
   await panel.click('Chunk more');
-  await panel.sees('about as small as they get');
+  await panel.sees('about as small as it gets');
   await panel.sees('Draft');
 });

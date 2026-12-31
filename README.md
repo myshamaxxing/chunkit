@@ -31,7 +31,8 @@ Chunking is optional: open a task and choose **Suggest chunks**, or add chunks y
 how many chunks suit the task. If they still feel too big, **Chunk more** breaks the unfinished ones
 into smaller pieces. Double-click any title, chunk or details to edit it.
 
-The stopwatch only counts up. There are no time limits and nothing to beat.
+The stopwatch only counts up. There are no time limits, and nothing to beat unless
+you choose a speedrun.
 
 **Settings** has optional lenses, all off at first. Switch on only what helps:
 
@@ -42,6 +43,15 @@ The stopwatch only counts up. There are no time limits and nothing to beat.
 - **Time blocking:** puts tasks in the morning, afternoon or evening, without clock times. It empties overnight too.
 - **2-minute rule:** keeps tiny tasks and chunks in a Quick wins pile.
 - **Flowtime:** when you stop, suggests a break that fits how long you worked.
+
+If something is boring, flag it with 🥱 and pick a remedy, or none:
+
+- **Quest mode:** the AI rewrites it as a fun mission. You can switch back.
+- **Speedrun:** race your own last time on the same kind of work.
+- **Pair it:** do it with something nice, such as music or a snack.
+- **Shrink it:** the AI splits off even tinier first steps.
+
+The one you pick most is offered first.
 
 A task can be timed without chunks too. Mark it done whenever you like, or finish its last chunk.
 Finished tasks move to the **Log**, which can also show unfinished ones.
@@ -92,4 +102,4 @@ It uses a stand-in for Claude, so it costs nothing and needs no API key.
 1. A to-do list, with importing and review (done)
 2. Chunking without time limits, sized to each task, and "Chunk more" (done)
 3. Optional lenses, switched on in Settings: what to do (done), when to do it (done), how to work (done)
-4. A "boring" flag with ways to make the work easier to face
+4. A "boring" flag with ways to make the work easier to face (done)

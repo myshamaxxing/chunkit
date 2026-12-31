@@ -123,6 +123,7 @@ function screen(page: Page) {
 type Reply =
   | { title: string; chunks: { title: string; kind?: string }[] }
   | { picks: number[] }
+  | { mission: string }
   | { tasks: ({ title: string; details: string } | { number: number; kind: string })[] }
   | { status: number };
 

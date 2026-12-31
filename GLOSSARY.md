@@ -30,7 +30,7 @@ _Avoid_: Re-chunk, split
 Time spent on a task before it had chunks, or on chunks that were later replaced by smaller ones.
 
 **Time spent**:
-The stopwatch time recorded on a chunk, or added up across a task. The user can pause it but never correct it, and it is never compared with a target.
+The stopwatch time recorded on a chunk, or added up across a task. The user can pause it but never correct it, and it is never compared with a target. Only a speedrun compares it, with the user's own last time.
 _Avoid_: Time of completion, actual time
 
 **Progress**:
@@ -75,3 +75,20 @@ A task or chunk that takes about two minutes. The AI or the user marks it.
 **Break suggestion**:
 How long to rest after a stretch of work, longer after longer stretches. It appears when work stops, never during it, and nothing checks whether the break is taken.
 _Avoid_: Timer, reminder
+
+**Boring**:
+A flag the user puts on a task or chunk that is hard to face. It only offers remedies and never applies one.
+
+**Remedy**:
+A way to make boring work easier to face, picked by the user: Quest mode, Speedrun, Pair it or Shrink it.
+_Avoid_: Fix, solution
+
+**Quest mode**:
+Showing a task or chunk as a fun mission. Its plain title is kept, and the user can switch back.
+
+**Speedrun**:
+Racing the user's own last time on the same kind of work. Being slower is never mentioned.
+_Avoid_: Target, goal, record
+
+**Shrink**:
+Splitting one chunk, or starting a task, with even tinier first steps.

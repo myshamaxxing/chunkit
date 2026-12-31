@@ -57,11 +57,15 @@ Choices for a day are saved with that day's name and ignored on any other, so no
 
 ### AI suggestions
 
-`src/lib/claude.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. `findTasks.ts`, `suggest.ts`, `pickStars.ts` and `findKinds.ts` hold the prompts, and `aiTags.ts` the tags asked for with every found task and suggested chunk. 
+`src/lib/claude.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. `findTasks.ts`, `suggest.ts`, `pickStars.ts`, `findKinds.ts` and `quest.ts` hold the prompts, and `aiTags.ts` the tags asked for with every found task and suggested chunk. 
 
 When suggesting chunks, the AI returns a title and chunk titles, and decides how many suit the task. "Chunk more" uses the same call for the unfinished chunks: the ideas are saved with `replacing`, the ids they would replace, and nothing changes until the user accepts. Time on replaced chunks moves to the task's own `loggedMs`.
 
-Nothing in the app sets or shows a target time. That is on purpose.
+Nothing in the app sets a target time. That is on purpose. The one comparison is a speedrun, which the user picks, against their own last time on that kind of work.
+
+### Boring flag
+
+`src/core/boring.ts` has the rules and `Boring.tsx` the flag and remedies. Quest mode replaces `title` and keeps the original in `plainTitle`, so anything sent to the AI must use `plainTitle(item)`. "Shrink it" is `suggestChunks` with `split` and `tiny`, and ends in the same review as "Chunk more".
 
 ## Browser tests
 

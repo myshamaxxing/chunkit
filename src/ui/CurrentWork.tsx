@@ -8,6 +8,7 @@ import { finishChunkNow, finishTaskNow, pauseNow, startChunkNow, startTaskNow } 
 import { changeTasks } from '../lib/store';
 import EditableText from './EditableText';
 import { useNow } from './hooks';
+import RemedyFacts from './RemedyFacts';
 
 export default function CurrentWork({ tasks }: { tasks: Task[] }) {
   const current = findCurrent(tasks);
@@ -31,6 +32,7 @@ export default function CurrentWork({ tasks }: { tasks: Task[] }) {
           />
         </p>
       )}
+      <RemedyFacts item={chunk ?? task} />
       <p className="text-3xl tabular-nums">{formatClock(elapsed)}</p>
       {isCheckWaiting(stopwatch, now) && (
         <div className="row" role="alert">

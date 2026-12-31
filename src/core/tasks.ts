@@ -1,5 +1,6 @@
 // Every change to the task list is a function here: old list in, new list out.
 import * as watch from './stopwatch';
+import { withoutBoring } from './boring';
 import type { Kind } from './kinds';
 import { hasSlot } from './lenses';
 import type { AiTags, Chunk, ChunkTags, Plan, Stopwatch, Suggestion, Task, TaskTags, TodaySize } from './types';
@@ -91,6 +92,35 @@ export function tagTask(tasks: Task[], taskId: string, tags: TaskTags): Task[] {
 
 export function tagChunk(tasks: Task[], chunkId: string, tags: ChunkTags): Task[] {
   return updateChunk(tasks, chunkId, (c) => ({ ...c, ...tags }));
+}
+
+/** Changes a task or a chunk, whichever has this id. */
+function updateItem(
+  tasks: Task[], id: string, change: <T extends ChunkTags & { title: string }>(item: T) => T,
+): Task[] {
+  return updateChunk(updateTask(tasks, id, change), id, change);
+}
+
+export function tagItem(tasks: Task[], id: string, tags: ChunkTags): Task[] {
+  return updateItem(tasks, id, (item) => ({ ...item, ...tags }));
+}
+
+export function setBoring(tasks: Task[], id: string, boring: boolean): Task[] {
+  return updateItem(tasks, id, (item) => (boring ? { ...item, boring } : withoutBoring(item)));
+}
+
+/** Shows the mission instead of the title, which is kept. Asking again keeps the first one. */
+export function setQuest(tasks: Task[], id: string, mission: string): Task[] {
+  const named = updateTask(tasks, id, (t) => ({ ...t, titleSettled: true }));
+  return updateItem(named, id, (item) => ({
+    ...item, title: mission, plainTitle: item.plainTitle ?? item.title,
+  }));
+}
+
+export function endQuest(tasks: Task[], id: string): Task[] {
+  return updateItem(tasks, id, (item) => ({
+    ...item, title: item.plainTitle ?? item.title, plainTitle: undefined,
+  }));
 }
 
 /** null takes it off today. A size with no slot left changes nothing. */

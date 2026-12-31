@@ -1,11 +1,13 @@
-// The short message after something is done. It says how long it took, and never judges it.
+// The short message after something is done. It says how long it took, and only mentions
+// an earlier time if the user chose a speedrun and was faster.
 import type { Task } from './types';
 
 const MINUTE = 60_000;
 
-export function doneMessage(spentMs: number): string {
+export function doneMessage(spentMs: number, toBeatMs?: number): string {
   if (spentMs === 0) return 'Done!';
-  return spentMs < MINUTE ? 'Done in under a minute!' : `Done! ${Math.round(spentMs / MINUTE)} min.`;
+  const done = spentMs < MINUTE ? 'Done in under a minute!' : `Done! ${Math.round(spentMs / MINUTE)} min.`;
+  return toBeatMs && spentMs < toBeatMs ? `${done} Faster than last time!` : done;
 }
 
 /** By the user's own calendar day. */
