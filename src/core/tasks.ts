@@ -1,6 +1,7 @@
 // Every change to the task list is a function here: old list in, new list out.
 import * as watch from './stopwatch';
-import type { Chunk, Plan, Stopwatch, Suggestion, Task } from './types';
+import { hasSlot } from './lenses';
+import type { Chunk, ChunkTags, Plan, Stopwatch, Suggestion, Task, TaskTags, TodaySize } from './types';
 
 function newChunk(title: string): Chunk {
   return {
@@ -77,6 +78,29 @@ export function renameSuggestion(tasks: Task[], suggestionId: string, title: str
       ? t
       : { ...t, suggestions: t.suggestions.map((s) => (s.id === suggestionId ? { ...s, title } : s)) },
   );
+}
+
+// --- Tags used by the lenses ---
+
+export function tagTask(tasks: Task[], taskId: string, tags: TaskTags): Task[] {
+  return updateTask(tasks, taskId, (t) => ({ ...t, ...tags }));
+}
+
+export function tagChunk(tasks: Task[], chunkId: string, tags: ChunkTags): Task[] {
+  return updateChunk(tasks, chunkId, (c) => ({ ...c, ...tags }));
+}
+
+/** null takes it off today. A size with no slot left changes nothing. */
+export function planToday(tasks: Task[], taskId: string, size: TodaySize | null, day: string): Task[] {
+  if (size !== null && !hasSlot(tasks, size, day)) return tasks;
+  return tagTask(tasks, taskId, { today: size === null ? undefined : { day, size } });
+}
+
+/** Stars these and takes the star off the others that were asked about. Works on tasks and chunks. */
+export function setStars(tasks: Task[], askedIds: string[], starredIds: string[]): Task[] {
+  const mark = <T extends { id: string; starred?: boolean }>(x: T): T =>
+    askedIds.includes(x.id) ? { ...x, starred: starredIds.includes(x.id) } : x;
+  return tasks.map((t) => (t.finishedAt !== null ? t : { ...mark(t), chunks: t.chunks.map(mark) }));
 }
 
 // --- Suggestions ---

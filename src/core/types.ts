@@ -14,19 +14,35 @@ export interface Stopwatch {
   forgotten?: boolean;
 }
 
+/** What the user, or the AI, has marked a chunk as. */
+export interface ChunkTags {
+  /** 80/20: one of the few that matter most. */
+  starred?: boolean;
+}
+
+export type Priority = 'both' | 'important' | 'urgent' | 'neither';
+export type TodaySize = 'big' | 'medium' | 'small';
+
+/** The same for a task. Each belongs to a lens (see lenses.ts) and stays when that is switched off. */
+export interface TaskTags extends ChunkTags {
+  priority?: Priority;
+  /** Only counts on that day. */
+  today?: { day: string; size: TodaySize };
+}
+
 export interface Suggestion {
   id: string;
   title: string;
 }
 
-export interface Chunk extends Stopwatch {
+export interface Chunk extends Stopwatch, ChunkTags {
   id: string;
   title: string;
   doneAt: number | null;
 }
 
 /** A task. Its own stopwatch only runs while it has no chunks, and keeps the time of replaced ones. */
-export interface Task extends Stopwatch {
+export interface Task extends Stopwatch, TaskTags {
   id: string;
   title: string;
   /** True once the AI or the user has named a task made from a description. */

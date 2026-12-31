@@ -43,3 +43,17 @@ _Avoid_: Done, deleted
 **Finished**:
 A task that is over for good, with progress at 100%. It happens when its last chunk is done, or when the user marks the whole task done. It can no longer be changed. Chunks are done; tasks are finished.
 _Avoid_: Completed, closed
+
+**Lens**:
+An optional way of looking at the list, switched on in Settings. Switching one off hides what was marked with it, but doesn't delete it.
+_Avoid_: Method, mode
+
+**View**:
+The list arranged by one lens. A lens can have a view of its own, but doesn't have to.
+
+**Starred**:
+One of the few tasks or chunks that matter most, chosen by the AI or the user.
+
+**Today**:
+The tasks picked for the current day as 1 big, 3 medium and 5 small. A finished one keeps its slot. The choice ends overnight, and a task that wasn't finished is never called late.
+_Avoid_: Due, overdue

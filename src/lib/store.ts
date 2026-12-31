@@ -1,6 +1,7 @@
 // Saved data. Popup, side panel and background all share it through browser storage.
 import { storage } from '#imports';
 import { upgradeToV3 } from '../core/migrate';
+import type { Lenses, ListView } from '../core/lenses';
 import type { Import, Task } from '../core/types';
 
 /** The tasks exactly as they were before time limits were removed, in case that is ever needed. */
@@ -20,6 +21,11 @@ export const tasksItem = storage.defineItem<Task[]>('local:tasks', {
 /** Imported texts whose tasks still have to be picked. Kept until the user picks or dismisses them. */
 export const importsItem = storage.defineItem<Import[]>('local:imports', { fallback: [] });
 export const apiKeyItem = storage.defineItem<string>('local:apiKey', { fallback: '' });
+
+/** Which optional lenses are on. All are off at first. */
+export const lensesItem = storage.defineItem<Lenses>('local:lenses', { fallback: {} });
+/** The last view of the list the user chose. */
+export const listViewItem = storage.defineItem<ListView>('local:listView', { fallback: 'list' });
 
 /** What was just done, for the message in the popup and side panel. No chunkId: the task itself. */
 export interface LastDone {
