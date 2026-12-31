@@ -1,5 +1,6 @@
 // One task: get suggestions, pick chunks, run them.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { plainTitle } from '@/src/core/boring';
 import { formatClock } from '@/src/core/log';
 import {
   acceptSuggestions,
@@ -24,6 +25,7 @@ import { suggestChunks } from '@/src/lib/suggest';
 import EditableText from '@/src/ui/EditableText';
 import { useStored } from '@/src/ui/hooks';
 import { ChunkButtons, TaskButtons } from '@/src/ui/WorkButtons';
+import Boring from './Boring';
 import { AskStars } from './LensAi';
 import TaskTagControls, { MarkButtons } from './TaskTagControls';
 
@@ -54,7 +56,8 @@ export default function TaskView({ task, tasks, onOpenSettings, onDeleted }: Pro
 
   // Asking again does the same thing as the first time.
   const unfinished = unfinishedChunks(task);
-  const more = task.suggestions.length > 0 ? task.replacing !== undefined : unfinished.length > 0;
+  const ids = unfinished.length > 0 ? unfinished.map((c) => c.id) : undefined;
+  const split = task.suggestions.length > 0 ? task.replacing : ids;
 
   async function suggest() {
     if (!apiKey) return;
@@ -66,8 +69,8 @@ export default function TaskView({ task, tasks, onOpenSettings, onDeleted }: Pro
         await saveDetails(details);
         latest = { ...task, details: details.trim() || undefined, titleSettled: true };
       }
-      const plan = await suggestChunks(apiKey, latest, more);
-      await changeTasks((t) => applyPlan(t, task.id, plan, more ? unfinished.map((c) => c.id) : undefined));
+      const plan = await suggestChunks(apiKey, latest, { split });
+      await changeTasks((t) => applyPlan(t, task.id, plan, split));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
     } finally {
@@ -92,6 +95,7 @@ export default function TaskView({ task, tasks, onOpenSettings, onDeleted }: Pro
       </h2>
       <div className="row flex-wrap">
         <TaskButtons task={task} />
+        <Boring task={task} />
         {task.runningSince === null && task.loggedMs > 0 && (
           <span className="muted">
             {formatClock(task.loggedMs)} spent{task.chunks.length > 0 && ' on earlier work'}
@@ -121,7 +125,7 @@ export default function TaskView({ task, tasks, onOpenSettings, onDeleted }: Pro
         <Suggestions key={task.suggestions[0]?.id} task={task} loading={loading} onRetry={suggest} />
       ) : apiKey ? (
         <button className="btn" disabled={loading} onClick={suggest}>
-          {loading ? 'Thinking…' : more ? 'Chunk more' : 'Suggest chunks'}
+          {loading ? 'Thinking…' : split ? 'Chunk more' : 'Suggest chunks'}
         </button>
       ) : (
         apiKey === '' && (
@@ -134,7 +138,7 @@ export default function TaskView({ task, tasks, onOpenSettings, onDeleted }: Pro
       )}
       {error && <p role="alert">{error}</p>}
 
-      {lenses.stars && <AskStars what="chunks" items={unfinished} goal={task.title} />}
+      {lenses.stars && <AskStars what="chunks" items={unfinished} goal={plainTitle(task)} />}
       <ul className="stack">
         {task.chunks.map((c) => (
           <ChunkRow key={c.id} task={task} chunk={c} lenses={lenses} />
@@ -207,6 +211,8 @@ interface SuggestionsProps {
 
 function Suggestions({ task, loading, onRetry }: SuggestionsProps) {
   const replacing = task.replacing !== undefined;
+  const only = task.replacing?.length === 1 && task.chunks.find((c) => c.id === task.replacing![0]);
+  const replaced = only ? `“${only.title}”` : 'your unfinished ones';
   const [pickedIds, setPickedIds] = useState(
     // These stand in for chunks the user already has, so leaving one out has to be on purpose.
     replacing ? task.suggestions.map((s) => s.id) : [],
@@ -221,7 +227,7 @@ function Suggestions({ task, loading, onRetry }: SuggestionsProps) {
     <div className="box stack">
       <p>
         {replacing
-          ? 'These smaller chunks will replace your unfinished ones. Untick any you don’t need, or double-click to change it.'
+          ? `These smaller chunks will replace ${replaced}. Untick any you don’t need, or double-click to change it.`
           : 'Pick the ones you’ll actually do. Double-click any to change it.'}
       </p>
       {task.suggestions.map((s) => (
@@ -287,6 +293,7 @@ function ChunkRow({ task, chunk, lenses }: { task: Task; chunk: Chunk; lenses: L
                 lenses={lenses}
                 onChange={(tags) => changeTasks((t) => tagChunk(t, chunk.id, tags))}
               />
+              <Boring task={task} chunk={chunk} />
             </>
           )}
         </div>

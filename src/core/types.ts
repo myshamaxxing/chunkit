@@ -23,6 +23,14 @@ export interface ChunkTags {
   kind?: Kind;
   /** Takes about two minutes, so it belongs with the quick wins. */
   quick?: boolean;
+  /** Flagged by the user. The rest is what they picked to make it less boring (see boring.ts). */
+  boring?: boolean;
+  /** Quest mode is on, and this is the title from before. */
+  plainTitle?: string;
+  /** Speedrun: the user's own last time on similar work. The only time anything is compared with. */
+  toBeatMs?: number;
+  /** Pair it: something enjoyable to have alongside. */
+  pairedWith?: string;
 }
 
 /** What the AI says about something it found or suggests. */

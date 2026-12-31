@@ -107,7 +107,7 @@ interface ChoiceProps<T extends string> {
   onChange: (value?: T) => void;
 }
 
-function Choice<T extends string>({ label, none, value, options, onChange }: ChoiceProps<T>) {
+export function Choice<T extends string>({ label, none, value, options, onChange }: ChoiceProps<T>) {
   return (
     <select
       className="input"

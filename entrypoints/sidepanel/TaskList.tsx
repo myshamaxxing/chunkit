@@ -5,6 +5,7 @@ import { lensesItem, listViewItem } from '@/src/lib/store';
 import AddTask from '@/src/ui/AddTask';
 import { useStored, useToday } from '@/src/ui/hooks';
 import { ChunkButtons } from '@/src/ui/WorkButtons';
+import Boring from './Boring';
 import ImportReview from './ImportReview';
 import { AskKinds, AskStars } from './LensAi';
 import TaskRows from './TaskRows';
@@ -66,7 +67,12 @@ export default function TaskList({ tasks, imports, onOpenTask, onOpenSettings }:
             tasks={group.tasks}
             onOpenTask={onOpenTask}
             showStars={lenses.stars}
-            extra={(task) => <TaskTagControls task={task} tasks={tasks} lenses={shownTags} />}
+            extra={(task) => (
+              <>
+                <TaskTagControls task={task} tasks={tasks} lenses={shownTags} />
+                <Boring task={task} onOpenTask={onOpenTask} />
+              </>
+            )}
           />
         </section>
       ))}

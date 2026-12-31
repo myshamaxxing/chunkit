@@ -20,7 +20,7 @@ export default function DoneMessage({ tasks }: { tasks: Task[] }) {
   return (
     <section className="box stack" role="status">
       <p className="font-semibold">
-        {doneMessage(chunk ? chunk.loggedMs : totalMs(task, now))}
+        {chunk ? doneMessage(chunk.loggedMs, chunk.toBeatMs) : doneMessage(totalMs(task, now), task.toBeatMs)}
       </p>
       {task.finishedAt !== null && <p>You finished “{task.title}”.</p>}
       {today > 0 && <p className="muted">{today} {today === 1 ? 'chunk' : 'chunks'} done today.</p>}
