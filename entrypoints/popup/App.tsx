@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { tasksItem } from '@/src/lib/store';
 import AddTask from '@/src/ui/AddTask';
 import { useStored } from '@/src/ui/hooks';
+import BreakSuggestion from '@/src/ui/BreakSuggestion';
 import CurrentWork from '@/src/ui/CurrentWork';
 import DoneMessage from '@/src/ui/DoneMessage';
 
@@ -26,6 +27,7 @@ export default function App() {
     <main className="stack w-[380px] p-4">
       <h1 className="text-lg font-semibold">Task Chunker</h1>
       <DoneMessage tasks={tasks} />
+      <BreakSuggestion />
       <CurrentWork tasks={tasks} />
       <AddTask onAdded={setAdded} />
       {added && (

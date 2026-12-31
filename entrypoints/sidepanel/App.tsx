@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { leaveDoneMessage } from '@/src/lib/actions';
 import { importsItem, openRequestItem, tasksItem } from '@/src/lib/store';
 import { useStored } from '@/src/ui/hooks';
+import BreakSuggestion from '@/src/ui/BreakSuggestion';
 import CurrentWork from '@/src/ui/CurrentWork';
 import DoneMessage from '@/src/ui/DoneMessage';
 import LogView from './LogView';
@@ -48,6 +49,7 @@ export default function App() {
       </nav>
 
       <DoneMessage tasks={tasks} />
+      <BreakSuggestion />
       <CurrentWork tasks={tasks} />
 
       {view.name === 'log' && <LogView tasks={tasks} onOpenTask={(id) => go({ name: 'task', id })} />}

@@ -1,13 +1,13 @@
 // Lenses: optional ways of looking at the list. Each one is switched on in Settings.
 import { KINDS } from './kinds';
-import type { DayPart, Task, TodaySize } from './types';
+import type { Chunk, DayPart, Task, TodaySize } from './types';
 
-export type LensId = 'matrix' | 'stars' | 'today' | 'batches' | 'blocks';
+export type LensId = 'matrix' | 'stars' | 'today' | 'batches' | 'blocks' | 'quick' | 'flowtime';
 export type Lenses = Partial<Record<LensId, boolean>>;
 
 interface Lens {
   id: LensId;
-  about: 'What to do' | 'When to do it';
+  about: 'What to do' | 'When to do it' | 'How to work';
   name: string;
   description: string;
   /** The name of its own view of the list, if it has one. */
@@ -34,6 +34,14 @@ export const LENSES: Lens[] = [
   {
     id: 'blocks', about: 'When to do it', name: 'Time blocking', view: 'Blocks',
     description: 'Put tasks in the morning, afternoon or evening. No clock times. It starts empty every day.',
+  },
+  {
+    id: 'quick', about: 'How to work', name: '2-minute rule', view: 'Quick wins',
+    description: 'Keep tiny tasks and chunks in one pile, for when you want an easy start.',
+  },
+  {
+    id: 'flowtime', about: 'How to work', name: 'Flowtime',
+    description: 'Work for as long as it flows. When you stop, get a break that fits how long you worked.',
   },
 ];
 
@@ -122,10 +130,24 @@ export function groupTasks(tasks: Task[], view: ListView, lenses: Lenses, day: s
         ...DAY_PARTS.map((p) => ({ heading: p.name, tasks: having((t) => dayPart(t, day) === p.id) })),
         { heading: 'Any time', tasks: having((t) => dayPart(t, day) === undefined) },
       ].filter((g) => g.heading !== 'Any time' || g.tasks.length > 0);
+    case 'quick':
+      return [
+        { heading: 'Quick wins', tasks: having((t) => t.quick === true) },
+        { heading: 'Everything else', tasks: having((t) => !t.quick) },
+      ].filter((g) => g.tasks.length > 0);
     default:
       return [{
         heading: '',
         tasks: lenses.stars ? [...having((t) => t.starred === true), ...having((t) => !t.starred)] : open,
       }];
   }
+}
+
+/** Quick chunks of any unfinished task. Tasks that are quick themselves are in groupTasks. */
+export function quickChunks(tasks: Task[]): { task: Task; chunk: Chunk }[] {
+  return tasks
+    .filter((t) => t.finishedAt === null)
+    .flatMap((task) =>
+      task.chunks.filter((c) => c.quick && c.doneAt === null).map((chunk) => ({ task, chunk })),
+    );
 }

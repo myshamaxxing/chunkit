@@ -25,7 +25,7 @@ import EditableText from '@/src/ui/EditableText';
 import { useStored } from '@/src/ui/hooks';
 import { ChunkButtons, TaskButtons } from '@/src/ui/WorkButtons';
 import { AskStars } from './LensAi';
-import TaskTagControls, { StarButton } from './TaskTagControls';
+import TaskTagControls, { MarkButtons } from './TaskTagControls';
 
 interface Props {
   task: Task;
@@ -282,12 +282,11 @@ function ChunkRow({ task, chunk, lenses }: { task: Task; chunk: Chunk; lenses: L
             <>
               <ChunkButtons task={task} chunk={chunk} />
               <button className="btn" onClick={() => changeTasks((t) => deleteChunk(t, chunk.id))}>Remove</button>
-              {lenses.stars && (
-                <StarButton
-                  starred={chunk.starred === true}
-                  onChange={(starred) => changeTasks((t) => tagChunk(t, chunk.id, { starred }))}
-                />
-              )}
+              <MarkButtons
+                item={chunk}
+                lenses={lenses}
+                onChange={(tags) => changeTasks((t) => tagChunk(t, chunk.id, tags))}
+              />
             </>
           )}
         </div>

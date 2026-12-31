@@ -2,9 +2,9 @@
 import * as watch from './stopwatch';
 import type { Kind } from './kinds';
 import { hasSlot } from './lenses';
-import type { Chunk, ChunkTags, Plan, Stopwatch, Suggestion, Task, TaskTags, TodaySize } from './types';
+import type { AiTags, Chunk, ChunkTags, Plan, Stopwatch, Suggestion, Task, TaskTags, TodaySize } from './types';
 
-function newChunk(title: string, kind?: Kind): Chunk {
+function newChunk(title: string, { kind, quick }: AiTags = {}): Chunk {
   return {
     id: crypto.randomUUID(),
     title,
@@ -12,6 +12,7 @@ function newChunk(title: string, kind?: Kind): Chunk {
     runningSince: null,
     doneAt: null,
     ...(kind && { kind }),
+    ...(quick && { quick }),
   };
 }
 
@@ -152,7 +153,7 @@ function replaceChunks(task: Task, oldIds: string[], added: Chunk[], now: number
 /** Turn the picked suggestions into chunks and drop the rest. Picking none changes no chunks. */
 export function acceptSuggestions(tasks: Task[], taskId: string, picked: Suggestion[], now: number): Task[] {
   return updateTask(tasks, taskId, (t) => {
-    const chunks = picked.map((s) => newChunk(s.title, s.kind));
+    const chunks = picked.map((s) => newChunk(s.title, s));
     return { ...replaceChunks(t, t.replacing ?? [], chunks, now), suggestions: [], replacing: undefined };
   });
 }

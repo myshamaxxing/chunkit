@@ -2,7 +2,7 @@
 import { KINDS, type Kind } from '@/src/core/kinds';
 import { DAY_PARTS, dayPart, hasSlot, PRIORITIES, SIZES, todaySize, type Lenses } from '@/src/core/lenses';
 import { planToday, tagTask } from '@/src/core/tasks';
-import type { DayPart, Priority, Task, TodaySize } from '@/src/core/types';
+import type { ChunkTags, DayPart, Priority, Task, TodaySize } from '@/src/core/types';
 import { changeTasks } from '@/src/lib/store';
 import { useToday } from '@/src/ui/hooks';
 
@@ -19,12 +19,7 @@ export default function TaskTagControls({ task, tasks, lenses }: Props) {
   if (!Object.values(lenses).some(Boolean)) return null;
   return (
     <div className="row flex-wrap">
-      {lenses.stars && (
-        <StarButton
-          starred={task.starred === true}
-          onChange={(starred) => changeTasks((t) => tagTask(t, task.id, { starred }))}
-        />
-      )}
+      <MarkButtons item={task} lenses={lenses} onChange={(tags) => changeTasks((t) => tagTask(t, task.id, tags))} />
       {lenses.matrix && (
         <Choice
           label="Priority"
@@ -67,11 +62,39 @@ export default function TaskTagControls({ task, tasks, lenses }: Props) {
   );
 }
 
-export function StarButton({ starred, onChange }: { starred: boolean; onChange: (starred: boolean) => void }) {
+interface MarksProps {
+  item: ChunkTags;
+  lenses: Lenses;
+  onChange: (tags: ChunkTags) => void;
+}
+
+/** The marks that tasks and chunks have in common. */
+export function MarkButtons({ item, lenses, onChange }: MarksProps) {
   return (
-    <button className="btn" aria-label="Matters most" aria-pressed={starred} onClick={() => onChange(!starred)}>
-      {starred ? '⭐' : '☆'}
-    </button>
+    <>
+      {lenses.stars && (
+        <button
+          className="btn"
+          aria-label="Matters most"
+          title="Matters most"
+          aria-pressed={item.starred === true}
+          onClick={() => onChange({ starred: !item.starred })}
+        >
+          {item.starred ? '⭐' : '☆'}
+        </button>
+      )}
+      {lenses.quick && (
+        <button
+          className={item.quick ? 'btn bg-gray-200' : 'btn'}
+          aria-label="Quick win"
+          title="Quick win: takes about 2 minutes"
+          aria-pressed={item.quick === true}
+          onClick={() => onChange({ quick: !item.quick })}
+        >
+          ⚡
+        </button>
+      )}
+    </>
   );
 }
 

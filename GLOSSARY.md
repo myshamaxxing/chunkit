@@ -68,3 +68,10 @@ The unfinished tasks of one kind, shown together.
 **Block**:
 The part of the current day a task is put in: morning, afternoon or evening. It has no clock times and ends overnight.
 _Avoid_: Slot (that is for 1-3-5), schedule
+
+**Quick win**:
+A task or chunk that takes about two minutes. The AI or the user marks it.
+
+**Break suggestion**:
+How long to rest after a stretch of work, longer after longer stretches. It appears when work stops, never during it, and nothing checks whether the break is taken.
+_Avoid_: Timer, reminder

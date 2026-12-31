@@ -34,6 +34,9 @@ export interface LastDone {
 }
 export const lastDoneItem = storage.defineItem<LastDone | null>('session:lastDone', { fallback: null });
 
+/** How long the stretch of work that just stopped was, for suggesting a break. */
+export const breakItem = storage.defineItem<number | null>('session:break', { fallback: null });
+
 /** Set by the right-click menu: the side panel in that window should show the text it sent. */
 export interface OpenRequest {
   windowId: number;

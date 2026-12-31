@@ -1,10 +1,7 @@
 // Asks Claude what kind of work each task is.
-import { KINDS, readKind, type Kind } from '../core/kinds';
+import { readKind, type Kind } from '../core/kinds';
+import { KIND_RULE, KIND_SCHEMA } from './aiTags';
 import { askClaude } from './claude';
-
-export const KIND_SCHEMA = { type: 'string', enum: KINDS.map((k) => k.id) };
-/** For any prompt that asks for a kind. */
-export const KIND_RULE = `Kind: the sort of work it mainly is. "messages" covers emails, texts and calls. "admin" covers forms, bills, booking and planning. Use "other" only if nothing fits.`;
 
 const SYSTEM = `You sort a numbered to-do list by kind of work, so similar tasks can be done together. Give every task one kind.
 

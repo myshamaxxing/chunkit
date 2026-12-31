@@ -21,7 +21,12 @@ export interface ChunkTags {
   starred?: boolean;
   /** The kind of work, for putting similar things together. */
   kind?: Kind;
+  /** Takes about two minutes, so it belongs with the quick wins. */
+  quick?: boolean;
 }
+
+/** What the AI says about something it found or suggests. */
+export type AiTags = Pick<ChunkTags, 'kind' | 'quick'>;
 
 export type Priority = 'both' | 'important' | 'urgent' | 'neither';
 export type TodaySize = 'big' | 'medium' | 'small';
@@ -36,10 +41,9 @@ export interface TaskTags extends ChunkTags {
   block?: { day: string; part: DayPart };
 }
 
-export interface Suggestion {
+export interface Suggestion extends AiTags {
   id: string;
   title: string;
-  kind?: Kind;
 }
 
 export interface Chunk extends Stopwatch, ChunkTags {
@@ -71,14 +75,13 @@ export interface Task extends Stopwatch, TaskTags {
 /** What the AI sends back. */
 export interface Plan {
   title: string;
-  chunks: { title: string; kind?: Kind }[];
+  chunks: ({ title: string } & AiTags)[];
 }
 
 /** A possible task found in imported text. */
-export interface FoundTask {
+export interface FoundTask extends AiTags {
   id: string;
   title: string;
-  kind?: Kind;
   /** The part of the text about this task. */
   details?: string;
   /** The title is only the opening words, so the AI may still replace it. */
