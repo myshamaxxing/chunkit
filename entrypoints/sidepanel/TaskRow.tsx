@@ -1,4 +1,5 @@
 // One task in the list or the log. It can be worked on here, and opened out to show its chunks.
+import type { ReactNode } from 'react';
 import { formatClock, type LogRow } from '@/src/core/log';
 import { deleteTask } from '@/src/core/tasks';
 import type { Task } from '@/src/core/types';
@@ -13,9 +14,13 @@ interface Props {
   onOpen: () => void;
   /** The log says whether each task is finished. The list only has unfinished ones. */
   showStatus?: boolean;
+  /** Mark the chunks that matter most. */
+  showStars?: boolean;
+  /** More controls, from the lenses that are on. */
+  extra?: ReactNode;
 }
 
-export default function TaskRow({ row, task, onOpen, showStatus = false }: Props) {
+export default function TaskRow({ row, task, onOpen, showStatus = false, showStars = false, extra }: Props) {
   const finished = row.status === 'Finished';
   const chunked = row.chunks.length > 0;
 
@@ -54,7 +59,7 @@ export default function TaskRow({ row, task, onOpen, showStatus = false }: Props
               {row.chunks.map((c, i) => (
                 <tr key={c.id} className="border-t">
                   <td>
-                    {c.title}
+                    {showStars && task.chunks[i]!.starred && '⭐ '}{c.title}
                     {!finished && (
                       <div className="row pb-1"><ChunkButtons task={task} chunk={task.chunks[i]!} /></div>
                     )}
@@ -75,6 +80,7 @@ export default function TaskRow({ row, task, onOpen, showStatus = false }: Props
           <>
             <TaskButtons task={task} />
             <button className="btn" onClick={onOpen}>Open</button>
+            {extra}
           </>
         )}
       </div>

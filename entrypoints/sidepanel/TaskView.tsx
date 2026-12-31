@@ -13,24 +13,31 @@ import {
   renameTask,
   reopenChunk,
   setDetails,
+  tagChunk,
   unfinishedChunks,
 } from '@/src/core/tasks';
+import type { Lenses } from '@/src/core/lenses';
 import type { Chunk, Task } from '@/src/core/types';
 import { holdDetailsTarget } from '@/src/lib/detailsTarget';
-import { addedTextItem, apiKeyItem, changeTasks } from '@/src/lib/store';
+import { addedTextItem, apiKeyItem, changeTasks, lensesItem } from '@/src/lib/store';
 import { suggestChunks } from '@/src/lib/suggest';
 import EditableText from '@/src/ui/EditableText';
 import { useStored } from '@/src/ui/hooks';
 import { ChunkButtons, TaskButtons } from '@/src/ui/WorkButtons';
+import AskStars from './AskStars';
+import TaskTagControls, { StarButton } from './TaskTagControls';
 
 interface Props {
   task: Task;
+  /** All tasks: some lenses depend on the others. */
+  tasks: Task[];
   onOpenSettings: () => void;
   onDeleted: () => void;
 }
 
-export default function TaskView({ task, onOpenSettings, onDeleted }: Props) {
+export default function TaskView({ task, tasks, onOpenSettings, onDeleted }: Props) {
   const apiKey = useStored(apiKeyItem);
+  const lenses = useStored(lensesItem) ?? {};
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -91,6 +98,7 @@ export default function TaskView({ task, onOpenSettings, onDeleted }: Props) {
           </span>
         )}
       </div>
+      <TaskTagControls task={task} tasks={tasks} lenses={lenses} />
       {showDetailsBox && (
         <DetailsBox taskId={task.id} value={details} onChange={setDetailsText} onSave={saveDetails} />
       )}
@@ -126,9 +134,10 @@ export default function TaskView({ task, onOpenSettings, onDeleted }: Props) {
       )}
       {error && <p role="alert">{error}</p>}
 
+      {lenses.stars && <AskStars what="chunks" items={unfinished} goal={task.title} />}
       <ul className="stack">
         {task.chunks.map((c) => (
-          <ChunkRow key={c.id} task={task} chunk={c} />
+          <ChunkRow key={c.id} task={task} chunk={c} lenses={lenses} />
         ))}
       </ul>
 
@@ -251,7 +260,7 @@ function Suggestions({ task, loading, onRetry }: SuggestionsProps) {
   );
 }
 
-function ChunkRow({ task, chunk }: { task: Task; chunk: Chunk }) {
+function ChunkRow({ task, chunk, lenses }: { task: Task; chunk: Chunk; lenses: Lenses }) {
   const done = chunk.doneAt !== null;
   const running = chunk.runningSince !== null;
   return (
@@ -273,6 +282,12 @@ function ChunkRow({ task, chunk }: { task: Task; chunk: Chunk }) {
             <>
               <ChunkButtons task={task} chunk={chunk} />
               <button className="btn" onClick={() => changeTasks((t) => deleteChunk(t, chunk.id))}>Remove</button>
+              {lenses.stars && (
+                <StarButton
+                  starred={chunk.starred === true}
+                  onChange={(starred) => changeTasks((t) => tagChunk(t, chunk.id, { starred }))}
+                />
+              )}
             </>
           )}
         </div>

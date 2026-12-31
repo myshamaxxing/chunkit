@@ -1,0 +1,80 @@
+// The controls that lenses add to a task.
+import { hasSlot, PRIORITIES, SIZES, todaySize, type Lenses } from '@/src/core/lenses';
+import { planToday, tagTask } from '@/src/core/tasks';
+import type { Priority, Task, TodaySize } from '@/src/core/types';
+import { changeTasks } from '@/src/lib/store';
+import { useToday } from '@/src/ui/hooks';
+
+interface Props {
+  task: Task;
+  tasks: Task[];
+  /** Only these get a control. */
+  lenses: Lenses;
+}
+
+export default function TaskTagControls({ task, tasks, lenses }: Props) {
+  const day = useToday();
+  const size = todaySize(task, day);
+  if (!Object.values(lenses).some(Boolean)) return null;
+  return (
+    <div className="row flex-wrap">
+      {lenses.stars && (
+        <StarButton
+          starred={task.starred === true}
+          onChange={(starred) => changeTasks((t) => tagTask(t, task.id, { starred }))}
+        />
+      )}
+      {lenses.matrix && (
+        <Choice
+          label="Priority"
+          none="Not sorted"
+          value={task.priority}
+          options={PRIORITIES}
+          onChange={(priority?: Priority) => changeTasks((t) => tagTask(t, task.id, { priority }))}
+        />
+      )}
+      {lenses.today && (
+        <Choice
+          label="Today"
+          none="Not today"
+          value={size}
+          options={SIZES.map((s) => ({ ...s, full: s.id !== size && !hasSlot(tasks, s.id, day) }))}
+          onChange={(next?: TodaySize) => changeTasks((t) => planToday(t, task.id, next ?? null, day))}
+        />
+      )}
+    </div>
+  );
+}
+
+export function StarButton({ starred, onChange }: { starred: boolean; onChange: (starred: boolean) => void }) {
+  return (
+    <button className="btn" aria-label="Matters most" aria-pressed={starred} onClick={() => onChange(!starred)}>
+      {starred ? '⭐' : '☆'}
+    </button>
+  );
+}
+
+interface ChoiceProps<T extends string> {
+  label: string;
+  /** The choice for nothing chosen. */
+  none: string;
+  value: T | undefined;
+  options: readonly { id: T; name: string; full?: boolean }[];
+  onChange: (value?: T) => void;
+}
+
+function Choice<T extends string>({ label, none, value, options, onChange }: ChoiceProps<T>) {
+  return (
+    <select
+      className="input"
+      aria-label={label}
+      value={value ?? ''}
+      onChange={(e) => onChange((e.target.value || undefined) as T | undefined)}
+    >
+      <option value="">{none}</option>
+      {options.map((o) => (
+        <option key={o.id} value={o.id} disabled={o.full}>{o.name}{o.full && ' (full)'}</option>
+      ))}
+    </select>
+  );
+}

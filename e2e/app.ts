@@ -82,6 +82,15 @@ function screen(page: Page) {
     doesNotSee: (text: string) => has(text, false),
     click: (button: string) =>
       page.locator(`::-p-xpath(//button[normalize-space()="${button}"])`).setTimeout(8000).click(),
+    /** Tick or untick the box with this label. */
+    tick: (label: string) => page.locator(`input[type=checkbox][aria-label="${label}"]`).setTimeout(8000).click(),
+
+    /** Pick from the first drop-down with this label. */
+    async choose(label: string, value: string) {
+      await page.waitForSelector(`select[aria-label="${label}"]`, { timeout: 8000 });
+      await page.select(`select[aria-label="${label}"]`, value);
+    },
+
     openTask: () => page.locator('::-p-xpath(//li//button[normalize-space()="Open"])').setTimeout(8000).click(),
 
     /** All at once, line breaks included, like pasting. */
@@ -113,6 +122,7 @@ function screen(page: Page) {
 
 type Reply =
   | { title: string; chunks: string[] }
+  | { picks: number[] }
   | { tasks: { title: string; details: string }[] }
   | { status: number };
 

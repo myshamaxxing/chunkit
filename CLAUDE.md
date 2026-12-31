@@ -49,9 +49,15 @@ Right-click "Send to Task Chunker" spans `entrypoints/background.ts`, `src/lib/d
 
 `titleSettled` controls naming: a task made by keeping a whole text as one starts with its heading or opening words, which the AI may replace once when it suggests chunks. A title the user wrote or picked is never replaced.
 
+### Lenses
+
+Lenses are defined in `src/core/lenses.ts`, switched on through `lensesItem`, and all off at first. What a lens marks is an optional field on the task or chunk (`TaskTags`, `ChunkTags`), so a new one needs no upgrade of saved tasks. `groupTasks` arranges the list for each view, and `TaskTagControls.tsx` has the controls.
+
+Choices for a day are saved with that day's name and ignored on any other, so nothing has to run at midnight.
+
 ### AI suggestions
 
-`src/lib/claude.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. `findTasks.ts` and `suggest.ts` hold the prompts. 
+`src/lib/claude.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. `findTasks.ts`, `suggest.ts` and `pickStars.ts` hold the prompts. 
 
 When suggesting chunks, the AI returns a title and chunk titles, and decides how many suit the task. "Chunk more" uses the same call for the unfinished chunks: the ideas are saved with `replacing`, the ids they would replace, and nothing changes until the user accepts. Time on replaced chunks moves to the task's own `loggedMs`.
 

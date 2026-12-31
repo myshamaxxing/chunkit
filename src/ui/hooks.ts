@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { WxtStorageItem } from '#imports';
+import { dayOf } from '../core/lenses';
 
 /** Live value of a saved item. undefined until it has loaded. */
 export function useStored<T>(item: WxtStorageItem<T, Record<string, unknown>>): T | undefined {
@@ -19,6 +20,16 @@ export function useStored<T>(item: WxtStorageItem<T, Record<string, unknown>>): 
     };
   }, [item]);
   return value;
+}
+
+/** Today, as named by dayOf. Notices when midnight passes with the panel open. */
+export function useToday(): string {
+  const [day, setDay] = useState(() => dayOf(Date.now()));
+  useEffect(() => {
+    const id = setInterval(() => setDay(dayOf(Date.now())), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return day;
 }
 
 /** Current time, refreshed every second while `ticking`. */

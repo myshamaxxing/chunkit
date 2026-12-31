@@ -3,13 +3,11 @@ import { useEffect, useState } from 'react';
 import { leaveDoneMessage } from '@/src/lib/actions';
 import { importsItem, openRequestItem, tasksItem } from '@/src/lib/store';
 import { useStored } from '@/src/ui/hooks';
-import AddTask from '@/src/ui/AddTask';
 import CurrentWork from '@/src/ui/CurrentWork';
 import DoneMessage from '@/src/ui/DoneMessage';
-import ImportReview from './ImportReview';
 import LogView from './LogView';
 import SettingsView from './SettingsView';
-import TaskRows from './TaskRows';
+import TaskList from './TaskList';
 import TaskView from './TaskView';
 
 type View = { name: 'tasks' } | { name: 'task'; id: string } | { name: 'log' } | { name: 'settings' };
@@ -38,8 +36,7 @@ export default function App() {
 
   if (!tasks || !imports) return null;
 
-  const unfinished = tasks.filter((t) => t.finishedAt === null);
-  const openTask = view.name === 'task' ? unfinished.find((t) => t.id === view.id) : undefined;
+  const openTask = view.name === 'task' ? tasks.find((t) => t.id === view.id && t.finishedAt === null) : undefined;
 
   return (
     <main className="stack p-4">
@@ -59,28 +56,18 @@ export default function App() {
         <TaskView
           key={openTask.id}
           task={openTask}
+          tasks={tasks}
           onOpenSettings={() => go({ name: 'settings' })}
           onDeleted={() => setView({ name: 'tasks' })}
         />
       )}
       {(view.name === 'tasks' || (view.name === 'task' && !openTask)) && (
-        <section className="stack">
-          <AddTask withFile />
-          {imports[0] && (
-            <ImportReview
-              key={imports[0].id}
-              imported={imports[0]}
-              onOpenSettings={() => go({ name: 'settings' })}
-            />
-          )}
-          {unfinished.length === 0 && (
-            <p className="muted">
-              No tasks yet. Add one, or select text on any page, right-click it and choose
-              “Send to Task Chunker”.
-            </p>
-          )}
-          <TaskRows tasks={unfinished} onOpenTask={(id) => go({ name: 'task', id })} />
-        </section>
+        <TaskList
+          tasks={tasks}
+          imports={imports}
+          onOpenTask={(id) => go({ name: 'task', id })}
+          onOpenSettings={() => go({ name: 'settings' })}
+        />
       )}
     </main>
   );

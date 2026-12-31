@@ -33,6 +33,12 @@ into smaller pieces. Double-click any title, chunk or details to edit it.
 
 The stopwatch only counts up. There are no time limits and nothing to beat.
 
+**Settings** has optional lenses, all off at first. Switch on only what helps:
+
+- **Priority matrix:** sorts tasks by urgent and important.
+- **80/20:** the AI stars the few tasks or chunks that matter most.
+- **1-3-5:** a Today view with room for 1 big, 3 medium and 5 small tasks. It empties overnight.
+
 A task can be timed without chunks too. Mark it done whenever you like, or finish its last chunk.
 Finished tasks move to the **Log**, which can also show unfinished ones.
 
@@ -81,5 +87,5 @@ It uses a stand-in for Claude, so it costs nothing and needs no API key.
 
 1. A to-do list, with importing and review (done)
 2. Chunking without time limits, sized to each task, and "Chunk more" (done)
-3. Optional methods, switched on in Settings
+3. Optional lenses, switched on in Settings: what to do (done), when to do it, how to work
 4. A "boring" flag with ways to make the work easier to face
