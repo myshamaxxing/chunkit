@@ -9,7 +9,7 @@ export default defineConfig({
   }),
   manifest: {
     name: 'Task Chunker',
-    description: 'Break big tasks into small, timed chunks.',
+    description: 'A to-do list for people with ADHD, with help breaking tasks into small chunks.',
     permissions: ['storage', 'notifications', 'sidePanel', 'alarms', 'contextMenus'],
     action: { default_title: 'Task Chunker' },
   },

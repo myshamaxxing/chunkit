@@ -1,4 +1,4 @@
-// The stopwatch rules, shared by chunks and by big tasks without chunks.
+// The stopwatch rules, shared by chunks and by tasks without chunks.
 // Nothing here ticks: everything is worked out from saved times and `now`.
 import type { Stopwatch } from './types';
 

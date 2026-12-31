@@ -3,9 +3,10 @@ import { test } from './fixture';
 
 test('titles, chunks and times can be edited, and everything is still there after reopening', async ({ app }) => {
   const { panel } = app;
-  await panel.fill('Chunk length', '45');
-  await panel.fill('Big task', 'Esay');
+  await panel.fill('Task', 'Esay');
   await panel.click('Add');
+  await panel.openTask();
+  await panel.fill('Chunk length', '45');
   await panel.sees('Add details');
   await panel.fill('New chunk', 'Outlin');
   await panel.click('Add');
@@ -37,8 +38,9 @@ test('titles, chunks and times can be edited, and everything is still there afte
 
 test('a paused chunk’s time limit can be changed, and a done one’s cannot until it is undone', async ({ app }) => {
   const { panel } = app;
-  await panel.fill('Big task', 'Essay');
+  await panel.fill('Task', 'Essay');
   await panel.click('Add');
+  await panel.openTask();
   await panel.fill('New chunk', 'Outline');
   await panel.click('Add');
   await panel.fill('New chunk', 'Intro');
@@ -74,21 +76,22 @@ test('tasks saved before time limits were renamed still open with their times', 
   await panel.sees('1:05 spent');
 });
 
-test('a big task can be marked done early after a warning, and that can be undone', async ({ app }) => {
+test('a task can be marked done early after a warning, and that can be undone', async ({ app }) => {
   const { panel } = app;
-  await panel.fill('Big task', 'Essay');
+  await panel.fill('Task', 'Essay');
   await panel.click('Add');
+  await panel.openTask();
   for (const [i, title] of ['Outline', 'Intro'].entries()) {
     await panel.fill('New chunk', title);
     await panel.click('Add');
     await panel.page.waitForFunction((n) => document.querySelectorAll('li').length === n, {}, i + 1);
   }
-  await panel.click('Mark big task done');
+  await panel.click('Mark task done');
   await panel.sees('2 chunks aren’t done. Finish anyway?');
   await panel.click('Cancel');
   await panel.doesNotSee('Finish anyway?');
 
-  await panel.click('Mark big task done');
+  await panel.click('Mark task done');
   await panel.click('Finish anyway');
   await panel.sees('You finished “Essay”.');
   await panel.sees('No tasks yet');

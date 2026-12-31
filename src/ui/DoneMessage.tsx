@@ -1,4 +1,4 @@
-// Shown right after a chunk or big task is done. Used by popup and side panel.
+// Shown right after a chunk or task is done. Used by popup and side panel.
 import { totalMs } from '../core/log';
 import { chunksDoneToday, doneMessage } from '../core/praise';
 import type { Task } from '../core/types';

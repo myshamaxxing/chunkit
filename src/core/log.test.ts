@@ -4,7 +4,7 @@ import { addChunk, finishChunk, finishTask, newTask, startChunk, startTask } fro
 
 const MINUTE = 60_000;
 
-test('a big task has one row, with progress rounded down and all its time', () => {
+test('a task has one row, with progress rounded down and all its time', () => {
   const task = newTask('Essay', 0);
   let tasks = startTask([task], task.id, 0);
   expect(buildLog(tasks, 0)[0]).toMatchObject({ percent: 0, status: 'In progress', chunks: [] });
@@ -25,7 +25,7 @@ test('a big task has one row, with progress rounded down and all its time', () =
   }]);
 });
 
-test('unchunked big tasks go from 0% to 100%, and finished ones come last', () => {
+test('unchunked tasks go from 0% to 100%, and finished ones come last', () => {
   const [a, b] = [newTask('A', 0), newTask('B', 0)];
   const log = buildLog(finishTask([a, b], a.id, 5), 5);
   expect(log.map((r) => [r.title, r.percent, r.status])).toEqual([

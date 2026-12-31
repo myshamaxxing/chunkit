@@ -1,6 +1,6 @@
 {
   "name": "task-chunker",
-  "description": "Break big tasks into small, timed chunks.",
+  "description": "A to-do list for people with ADHD, with help breaking tasks into small chunks.",
   "private": true,
   "version": "0.0.1",
   "type": "module",

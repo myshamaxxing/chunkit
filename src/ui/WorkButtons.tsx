@@ -1,4 +1,4 @@
-// Start and Done, for a chunk or a whole big task. Used by the task page, the log and the current work box.
+// Start and Done, for a chunk or a whole task. Used by the task page, the log and the current work box.
 import { useState } from 'react';
 import { chunksLeft } from '../core/tasks';
 import type { Chunk, Task } from '../core/types';
@@ -17,7 +17,7 @@ export function ChunkButtons({ task, chunk }: { task: Task; chunk: Chunk }) {
   );
 }
 
-/** A big task can only be started while it has no chunks, but it can be marked done at any time. */
+/** A task can only be started while it has no chunks, but it can be marked done at any time. */
 export function TaskButtons({ task }: { task: Task }) {
   const chunked = task.chunks.length > 0;
   if (!chunked && task.runningSince !== null) return null;
@@ -42,7 +42,7 @@ function FinishButton({ task }: { task: Task }) {
   if (!asking || left === 0) {
     return (
       <button className="btn" onClick={left > 0 ? () => setAsking(true) : finish}>
-        {task.chunks.length > 0 ? 'Mark big task done' : 'Done'}
+        {task.chunks.length > 0 ? 'Mark task done' : 'Done'}
       </button>
     );
   }

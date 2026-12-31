@@ -1,6 +1,6 @@
 // Data model. Plain TypeScript: no extension or React code in src/core.
 
-/** What a chunk, or a big task without chunks, saves about its time. See stopwatch.ts. */
+/** What a chunk, or a task without chunks, saves about its time. See stopwatch.ts. */
 export interface Stopwatch {
   /** Time from finished stopwatch runs. The current run is added on top (see elapsedMs). */
   loggedMs: number;
@@ -30,7 +30,7 @@ export interface Chunk extends Stopwatch {
   fromAi?: boolean;
 }
 
-/** A big task. Its own stopwatch only runs while it has no chunks. */
+/** A task. Its own stopwatch only runs while it has no chunks. */
 export interface Task extends Stopwatch {
   id: string;
   title: string;
@@ -52,4 +52,22 @@ export interface Task extends Stopwatch {
 export interface Plan {
   title: string;
   chunks: { title: string; timeLimitMin?: number }[];
+}
+
+/** A possible task found in imported text. */
+export interface FoundTask {
+  id: string;
+  title: string;
+  /** The part of the text about this task. */
+  details?: string;
+  /** The title is only the opening words, so the AI may still replace it. */
+  provisional?: boolean;
+}
+
+/** Imported text waiting for the user to pick its tasks. */
+export interface Import {
+  id: string;
+  text: string;
+  /** null until the text has been looked through. */
+  found: FoundTask[] | null;
 }

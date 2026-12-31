@@ -27,13 +27,11 @@ import { ChunkButtons, TaskButtons } from '@/src/ui/WorkButtons';
 interface Props {
   task: Task;
   sizing: Sizing;
-  /** Ask for suggestions right away, without waiting for a click. */
-  autoSuggest: boolean;
   onOpenSettings: () => void;
   onDeleted: () => void;
 }
 
-export default function TaskView({ task, sizing, autoSuggest, onOpenSettings, onDeleted }: Props) {
+export default function TaskView({ task, sizing, onOpenSettings, onDeleted }: Props) {
   const apiKey = useStored(apiKeyItem);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -67,15 +65,6 @@ export default function TaskView({ task, sizing, autoSuggest, onOpenSettings, on
       setLoading(false);
     }
   }
-
-  const autoStarted = useRef(false);
-  useEffect(() => {
-    // Not when coming back to it, such as after undoing a finish.
-    const untouched = task.suggestions.length === 0 && task.chunks.length === 0 && task.loggedMs === 0;
-    if (!autoSuggest || !apiKey || autoStarted.current || !untouched) return;
-    autoStarted.current = true; // only once, even if it fails
-    suggest();
-  }, [autoSuggest, apiKey]);
 
   async function remove() {
     if (!confirm(`Delete "${task.title}", its chunks and their logged times?`)) return;

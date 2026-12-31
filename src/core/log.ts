@@ -1,4 +1,4 @@
-// The log: how far along each big task is, and how long it has taken.
+// The log: how far along each task is, and how long it has taken.
 import { elapsedMs } from './stopwatch';
 import type { Task } from './types';
 
@@ -9,17 +9,17 @@ export interface LogRow {
   percent: number;
   doneCount: number;
   totalMs: number;
-  /** Time spent on the big task itself, before it had chunks. */
+  /** Time spent on the task itself, before it had chunks. */
   ownMs: number;
   chunks: { id: string; title: string; spentMs: number; state: 'done' | 'skipped' | 'not done' }[];
 }
 
-/** The big task's own time plus all its chunks' time, skipped ones included. */
+/** The task's own time plus all its chunks' time, skipped ones included. */
 export function totalMs(task: Task, now: number): number {
   return task.chunks.reduce((sum, c) => sum + elapsedMs(c, now), elapsedMs(task, now));
 }
 
-/** One row per big task. Finished ones go last, most recently finished first. */
+/** One row per task. Finished ones go last, most recently finished first. */
 export function buildLog(tasks: Task[], now: number): LogRow[] {
   const active = tasks.filter((t) => t.finishedAt === null);
   const finished = tasks

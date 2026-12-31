@@ -10,7 +10,7 @@ import type { Task } from './types';
 const NOW = 1_000_000;
 const MINUTE = 60_000;
 
-/** A big task with a chunk for each title, 10 minutes each. */
+/** A task with a chunk for each title, 10 minutes each. */
 function essayWith(...titles: string[]): Task[] {
   const task = newTask('Essay', NOW);
   return titles.reduce((tasks, title) => addChunk(tasks, task.id, title, 10, NOW), [task]);
@@ -19,7 +19,7 @@ const id = (tasks: Task[], title: string) =>
   tasks.flatMap((t) => t.chunks).find((c) => c.title === title)!.id;
 const states = (tasks: Task[]) => buildLog(tasks, NOW)[0]!.chunks.map((c) => c.state);
 
-describe('timing a big task with no chunks', () => {
+describe('timing a task with no chunks', () => {
   test('works like a chunk, and only one thing runs at a time', () => {
     const lonely = newTask('Laundry', NOW);
     let tasks = [lonely, ...essayWith('Outline')];
@@ -65,7 +65,7 @@ describe('timing a big task with no chunks', () => {
   });
 });
 
-describe('finishing a big task', () => {
+describe('finishing a task', () => {
   test('happens when the last remaining chunk is done', () => {
     let tasks = essayWith('Outline', 'Intro');
     tasks = finishChunk(tasks, id(tasks, 'Outline'), NOW);

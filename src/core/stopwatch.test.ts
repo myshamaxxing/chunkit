@@ -23,7 +23,7 @@ describe('"Still working on this?"', () => {
     expect(isCheckWaiting(outline(tasks), 32 * MINUTE)).toBe(true);
   });
 
-  test('is asked after 120 minutes for a big task without chunks, and again after 120 more', () => {
+  test('is asked after 120 minutes for a task without chunks, and again after 120 more', () => {
     let tasks = startTask([task], task.id, 0);
     expect(isCheckWaiting(tasks[0]!, 119 * MINUTE)).toBe(false);
     expect(isCheckWaiting(tasks[0]!, 120 * MINUTE)).toBe(true);

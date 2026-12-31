@@ -1,6 +1,6 @@
 # Task Chunker
 
-A browser extension that breaks big tasks into small, timed chunks.
+A browser extension for people with ADHD: a to-do list that can break any task into small chunks.
 
 **Stack:** WXT · React · TypeScript · Tailwind CSS · Chrome Manifest V3
 
@@ -16,18 +16,25 @@ npm run dev
 AI suggestions need a Claude API key: open the panel, go to **Settings** and paste it there.
 Everything else works without one.
 
-Type a short title to add a big task, or paste a whole description (an assignment, a PRD, an email):
-the app then finds the title itself and suggests chunks right away.
+The main screen is a to-do list. Add tasks in any of these ways:
 
-To chunk something on a page: select its text, right-click, choose **Send to Task Chunker**.
-If you just added a task and its details box is on screen, the text goes there instead of making a new task.
+- **Type** one line and press Enter.
+- **Paste** a list, an email, notes or an assignment.
+- **Upload** a `.txt` file.
+- **From a page:** select text, right-click, choose **Send to Task Chunker**. If a task's details box is
+  on screen, the text goes there instead.
+
+Longer text goes to the AI, which finds the tasks in it, and you pick which ones to keep. Without an
+API key, each line becomes a task to pick from.
+
+Chunking is optional: open a task and choose **Suggest chunks**, or add chunks yourself.
 
 Set **Make my chunks** to the length you want, or choose **Mixed lengths** to let the AI give each
 chunk its own time limit. Chunks start out sized to take about half their limit, so the time can be
 beaten, and come closer to it as you keep beating them. Double-click any title, chunk, time or details to edit it.
 
-A big task can be timed without chunks too. Mark it done whenever you like, or
-finish its last chunk. You can work from the **Log** as well, where finished big tasks are kept.
+A task can be timed without chunks too. Mark it done whenever you like, or finish its last chunk.
+Finished tasks move to the **Log**, which can also show unfinished ones.
 
 If a stopwatch runs far too long, the app asks "Still working on this?" and pauses it after 10
 minutes without an answer.
@@ -59,10 +66,10 @@ It uses a stand-in for Claude, so it costs nothing and needs no API key.
 | Path | What it is |
 |---|---|
 | `entrypoints/popup/` | Small toolbar popup: quick actions |
-| `entrypoints/sidepanel/` | Panel beside the page: chunk list + stopwatch |
+| `entrypoints/sidepanel/` | Panel beside the page: to-do list, one task, log, settings |
 | `entrypoints/background.ts` | Service worker: right-click menu, timers, notifications |
-| `src/core/` | Plain TypeScript logic (data model, stopwatch, log), reusable later |
-| `src/lib/` | Saved data, and the Claude call that suggests chunks |
+| `src/core/` | Plain TypeScript logic (data model, imports, stopwatch, log), reusable later |
+| `src/lib/` | Saved data, and the Claude calls that find tasks and suggest chunks |
 | `src/ui/` | Components shared by the popup and side panel |
 | `src/core/*.test.ts` | Tests for the rules. They read like a list of what the app promises |
 | `e2e/` | Tests that use the real extension in Chrome |
@@ -70,9 +77,9 @@ It uses a stand-in for Claude, so it costs nothing and needs no API key.
 | `public/icon/` | Placeholder gray icons. Replace with your own, same names and sizes |
 | `wxt.config.ts` | Extension name, permissions, build config |
 
-## Version 1 plan
+## Plan
 
-1. Add a big task
-2. AI suggests chunks → I pick the ones I'll actually do
-3. Stopwatch each chunk
-4. Log each big task's progress and time spent
+1. A to-do list, with importing and review (done)
+2. Chunking without time limits, sized to each task, and "Chunk more"
+3. Optional methods, switched on in Settings
+4. A "boring" flag with ways to make the work easier to face

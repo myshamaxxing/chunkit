@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Task Chunker is a Chrome MV3 extension (WXT, React, TypeScript, Tailwind) that breaks big tasks into small, timed chunks. It is designed for people with ADHD. See `README.md` for the user-facing behavior and folder map.
+Task Chunker is a Chrome MV3 extension (WXT, React, TypeScript, Tailwind) for people with ADHD: a to-do list whose tasks can be broken into small chunks. See `README.md` for the user-facing behavior and folder map.
 
 ## Commands
 
@@ -29,25 +29,29 @@ npm run build && npx vitest run --project browser e2e/editing.test.ts
 - **Changing tasks:** every change is a pure function in `src/core/tasks.ts` (old list in, new list out), applied with `changeTasks(...)`. Never call `tasksItem.setValue` directly: `changeTasks` holds a Web Lock so contexts don't overwrite each other.
 - **`src/core/` stays plain TypeScript**, with no React or extension APIs. Functions there that depend on the time take `now` as an argument.
 - **Saved data:** when the shape of a saved task changes, raise the `version` of `tasksItem` and add an upgrade to `src/core/migrate.ts`.
-- **Stopwatch:** no ticking state is saved. Chunks and big tasks store `loggedMs` plus `runningSince`, and `elapsedMs` in `src/core/stopwatch.ts` derives the rest. Only one runs at a time, and starting one stops all others. A big task's own stopwatch only runs while it has no chunks.
+- **Stopwatch:** no ticking state is saved. Chunks and tasks store `loggedMs` plus `runningSince`, and `elapsedMs` in `src/core/stopwatch.ts` derives the rest. Only one runs at a time, and starting one stops all others. A task's own stopwatch only runs while it has no chunks.
 - **"Still working on this?"** is derived too: `checkAtMs` is the time spent at which to ask, and `elapsedMs` never counts more than 10 minutes past it.
-- **Finished big tasks are locked** inside the rules: change tasks through `updateTask`, `updateChunk` or `mapWatches`, which skip finished ones. `undo` is on a task only while finishing can be undone.
+- **Finished tasks are locked** inside the rules: change tasks through `updateTask`, `updateChunk` or `mapWatches`, which skip finished ones. `undo` is on a task only while finishing can be undone.
 - **Start and finish** from the UI through `src/lib/actions.ts`, which also keeps the shared "Done!" message right.
 - **Background worker:** Chrome kills it when idle, so it must hold no in-memory state. It re-derives its alarms (time is up, still working, pause) whenever tasks change.
 
-### Right-click "Send to Task Chunker"
+### Importing tasks
 
-This flow spans `entrypoints/background.ts`, `src/lib/detailsTarget.ts`, and the side panel's `App.tsx` and `TaskView.tsx`:
+One short line typed in `AddTask` becomes a task directly. Any other text (pasted, a `.txt` file, or sent from a page) is saved in `importsItem`, and nothing joins the list until the user picks from it. The rules are in `src/core/imports.ts`.
+
+`ImportReview.tsx` in the side panel looks through one import at a time. `found: null` means it still has to be looked through: by `src/lib/findTasks.ts`, or by `splitLines` without an API key. A Web Lock per import stops two windows' panels paying for the same text twice.
+
+Right-click "Send to Task Chunker" spans `entrypoints/background.ts`, `src/lib/detailsTarget.ts` and the side panel:
 
 1. The worker opens the side panel before awaiting any storage, because Chrome only allows it right after the user's click. The popup looks up its window id early for the same reason.
 2. If a task's details box is on screen in that window, the text goes there through `addedTextItem`. The panel signals this by holding a Web Lock named with the window and task ids, which the browser releases if the panel closes.
-3. Otherwise a new task is made, and `openRequestItem` tells that window's panel to open it and suggest chunks automatically.
+3. Otherwise it is saved as an import, and `openRequestItem` tells that window's panel to show the list, where the review is.
 
-`titleSettled` controls naming: a task made from a description (selected on a page, or pasted into the add box) starts with its heading or opening words as a provisional title, which the AI may replace once. A title the user wrote is never replaced.
+`titleSettled` controls naming: a task made by keeping a whole text as one starts with its heading or opening words, which the AI may replace once when it suggests chunks. A title the user wrote or picked is never replaced.
 
 ### AI suggestions
 
-`src/lib/suggest.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. The AI returns a title, chunk titles and, only with mixed lengths, a time limit per chunk; otherwise every time limit is the user's chosen chunk length. The prompt sizes the work to a target share of the limit (`src/core/targetShare.ts`, 50% at first) on purpose, so the time can be beaten.
+`src/lib/claude.ts` calls Claude directly from the side panel with the user's own API key. Errors it throws have messages meant to be shown to the user. `findTasks.ts` and `suggest.ts` hold the prompts. When suggesting chunks, the AI returns a title, chunk titles and, only with mixed lengths, a time limit per chunk; otherwise every time limit is the user's chosen chunk length. The prompt sizes the work to a target share of the limit (`src/core/targetShare.ts`, 50% at first) on purpose, so the time can be beaten.
 
 ## Browser tests
 
