@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import { fakeClaude } from './app';
 import { test } from './fixture';
 
-const REPLY = { title: 'French Revolution Essay', chunks: [{ title: 'Find five sources' }, { title: 'Skip me' }] };
+const REPLY = { title: 'French Revolution Essay', chunks: ['Find five sources', 'Skip me'] };
 
 test('type a task, add details, get suggestions, and keep only the picked ones', async ({ app }) => {
   const { panel } = app;
@@ -23,8 +23,7 @@ test('type a task, add details, get suggestions, and keep only the picked ones',
   expect(sent).toHaveLength(1);
   expect(sent[0]).toContain('My essay');
   expect(sent[0]).toContain('Pasted part\n\nSelected part');
-  expect(sent[0]).toContain('30 minutes');
-  expect(sent[0]).toContain('Target share: 50%');
+  expect(sent[0]).not.toContain('minutes');
 
   await panel.page.click('input[type=checkbox]');
   await panel.click('Add 1 picked');
@@ -32,35 +31,44 @@ test('type a task, add details, get suggestions, and keep only the picked ones',
   await panel.sees('Find five sources');
 });
 
-test('with mixed lengths, each suggestion gets its own time limit', async ({ app }) => {
+const chunk = (title: string, doneAt: number | null = null) => ({
+  id: title, title, loggedMs: 65_000, runningSince: null, doneAt,
+});
+const essay = [{
+  id: 't', title: 'Essay', createdAt: 1, suggestions: [], loggedMs: 0, runningSince: null, finishedAt: null,
+  chunks: [chunk('Outline', 5), chunk('Intro'), chunk('Draft')],
+}];
+
+test('"Chunk more" swaps unfinished chunks for smaller ones, and keeps done ones and all the time', async ({ app }) => {
   const { panel } = app;
   await app.saveApiKey();
-  const sent = await fakeClaude(panel.page, {
-    title: '',
-    chunks: [
-      { title: 'Skim the notes', minutes: 10 },
-      { title: 'Write the draft', minutes: 60 },
-      { title: 'Hand it in', minutes: 0 }, // not usable
-    ],
-  });
-  await panel.fill('Task', 'My essay');
-  await panel.click('Add');
+  await app.saveTasks(essay);
+  const sent = await fakeClaude(panel.page, { title: '', chunks: ['Open a doc', 'List points', 'Write a line'] });
   await panel.openTask();
-  await panel.page.waitForSelector('select');
-  await panel.page.select('select[aria-label="Same or mixed lengths"]', 'mixed');
-  await panel.click('Suggest chunks');
-  await panel.sees('Pick the ones');
-  expect(sent[0]).toContain('from 5 to 90 minutes');
+  await panel.click('Chunk more');
+  await panel.sees('will replace your unfinished ones');
+  expect(sent[0]).toContain('Already done:\n- Outline');
+  expect(sent[0]).toContain('break down further:\n- Intro\n- Draft');
+  await panel.sees('Draft'); // nothing changes before accepting
 
-  for (const box of await panel.page.$$('input[type=checkbox]')) await box.click();
-  await panel.click('Add 3 picked');
-  await panel.sees('Time limit: 10 min');
-  await panel.sees('Time limit: 60 min');
-  await panel.sees('Time limit: 30 min'); // the user's chunk length
+  await panel.page.click('input[aria-label="Pick: List points"]');
+  await panel.click('Replace with 2');
+  await panel.doesNotSee('Draft');
+  await panel.doesNotSee('List points');
+  await panel.sees('Outline');
+  await panel.sees('Write a line');
+  await panel.sees('2:10 spent on earlier work');
+  await panel.click('Tasks');
+  await panel.sees('33% · 1 of 3 chunks · 3:15 spent');
+});
 
-  await panel.page.reload(); // the choice is remembered
+test('chunks that cannot get smaller are left as they are', async ({ app }) => {
+  const { panel } = app;
+  await app.saveApiKey();
+  await app.saveTasks(essay);
+  await fakeClaude(panel.page, { title: '', chunks: ['Intro', 'Draft'] });
   await panel.openTask();
-  await panel.page.waitForFunction(
-    () => document.querySelector<HTMLSelectElement>('select[aria-label^="Same"]')?.value === 'mixed',
-  );
+  await panel.click('Chunk more');
+  await panel.sees('about as small as they get');
+  await panel.sees('Draft');
 });

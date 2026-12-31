@@ -5,8 +5,8 @@ import type { Stopwatch } from './types';
 const MINUTE = 60_000;
 /** How long "Still working on this?" waits for an answer. */
 const ANSWER_MS = 10 * MINUTE;
-/** How long something without a time limit runs before we ask. */
-export const NO_LIMIT_CHECK_MS = 120 * MINUTE;
+/** How much more work there is before we ask. Only to notice a forgotten stopwatch, not a target. */
+const CHECK_MS = 60 * MINUTE;
 
 /** Time spent at which an unanswered question pauses the stopwatch. */
 function deadlineMs(w: Stopwatch): number {
@@ -32,15 +32,9 @@ export function isCheckWaiting(w: Stopwatch, now: number): boolean {
   );
 }
 
-function nextCheck(spentMs: number, limitMin: number | null): number {
-  if (limitMin === null) return spentMs + NO_LIMIT_CHECK_MS;
-  const limit = limitMin * MINUTE;
-  return spentMs < 2 * limit ? 2 * limit : spentMs + limit;
-}
-
-export function start<T extends Stopwatch>(w: T, limitMin: number | null, now: number): T {
+export function start<T extends Stopwatch>(w: T, now: number): T {
   if (w.runningSince !== null) return w;
-  return { ...w, runningSince: now, paused: false, checkAtMs: nextCheck(w.loggedMs, limitMin) };
+  return { ...w, runningSince: now, paused: false, checkAtMs: w.loggedMs + CHECK_MS };
 }
 
 /** Stops it and takes it off screen. */
@@ -66,37 +60,29 @@ export function pauseIfForgotten<T extends Stopwatch>(w: T, now: number): T {
 }
 
 /** The answer to "Still working on this?". Too late, and it is paused instead. */
-export function stillWorking<T extends Stopwatch>(w: T, limitMin: number | null, now: number): T {
+export function stillWorking<T extends Stopwatch>(w: T, now: number): T {
   if (!isCheckWaiting(w, now)) return pauseIfForgotten(w, now);
-  const wait = limitMin === null ? NO_LIMIT_CHECK_MS : limitMin * MINUTE;
-  return { ...w, checkAtMs: elapsedMs(w, now) + wait };
+  return askLater(w, now);
 }
 
-/** The time limit changed, so the next question moves too. */
-export function moveCheck<T extends Stopwatch>(w: T, limitMin: number, now: number): T {
-  if (w.runningSince === null || isForgotten(w, now)) return w;
-  return { ...w, checkAtMs: nextCheck(elapsedMs(w, now), limitMin) };
+/** Puts the next question a full wait from now. */
+export function askLater<T extends Stopwatch>(w: T, now: number): T {
+  return w.runningSince === null ? w : { ...w, checkAtMs: elapsedMs(w, now) + CHECK_MS };
 }
 
 /**
  * The browser was closed with the stopwatch on, so we can't know when work really
- * stopped. Pause it, and count that run only up to the time limit, or 120 minutes without one.
+ * stopped. Pause it, and count at most 60 minutes of that run.
  */
-export function recover<T extends Stopwatch>(w: T, limitMin: number | null, now: number): T {
+export function recover<T extends Stopwatch>(w: T, now: number): T {
   if (w.runningSince === null) return w;
-  const cap =
-    limitMin === null ? w.loggedMs + NO_LIMIT_CHECK_MS : Math.max(w.loggedMs, limitMin * MINUTE);
   const paused = pause(w, now);
-  return { ...paused, loggedMs: Math.min(paused.loggedMs, cap) };
+  return { ...paused, loggedMs: Math.min(paused.loggedMs, w.loggedMs + CHECK_MS) };
 }
 
 /** When the background worker needs to wake up for a running stopwatch. */
-export function wakeTimes(w: Stopwatch, limitMin: number | null) {
-  if (w.runningSince === null) return null;
+export function wakeTimes(w: Stopwatch) {
+  if (w.runningSince === null || w.checkAtMs === undefined) return null;
   const at = (spentMs: number) => w.runningSince! + spentMs - w.loggedMs;
-  return {
-    timeUp: limitMin === null ? null : at(limitMin * MINUTE),
-    check: w.checkAtMs === undefined ? null : at(w.checkAtMs),
-    pause: w.checkAtMs === undefined ? null : at(deadlineMs(w)),
-  };
+  return { check: at(w.checkAtMs), pause: at(deadlineMs(w)) };
 }

@@ -1,19 +1,19 @@
 import { describe, expect, test } from 'vitest';
 import { buildLog, totalMs } from './log';
 import {
-  acceptSuggestions, addChunk, applyPlan, chunksLeft, deleteChunk, deleteTask, editChunk, endUndo,
-  findCurrent, findRunning, finishChunk, finishTask, newTask, pause, recoverAfterRestart, renameTask,
-  reopenChunk, setDetails, startChunk, startTask, undoFinish,
+  acceptSuggestions, addChunk, applyPlan, deleteChunk, deleteTask, endUndo,
+  findCurrent, findRunning, finishChunk, finishTask, newTask, pause, recoverAfterRestart, renameChunk, renameTask,
+  reopenChunk, setDetails, startChunk, startTask, undoFinish, unfinishedChunks,
 } from './tasks';
 import type { Task } from './types';
 
 const NOW = 1_000_000;
 const MINUTE = 60_000;
 
-/** A task with a chunk for each title, 10 minutes each. */
+/** A task with a chunk for each title. */
 function essayWith(...titles: string[]): Task[] {
   const task = newTask('Essay', NOW);
-  return titles.reduce((tasks, title) => addChunk(tasks, task.id, title, 10, NOW), [task]);
+  return titles.reduce((tasks, title) => addChunk(tasks, task.id, title, NOW), [task]);
 }
 const id = (tasks: Task[], title: string) =>
   tasks.flatMap((t) => t.chunks).find((c) => c.title === title)!.id;
@@ -24,7 +24,7 @@ describe('timing a task with no chunks', () => {
     const lonely = newTask('Laundry', NOW);
     let tasks = [lonely, ...essayWith('Outline')];
     tasks = startTask(tasks, lonely.id, NOW);
-    expect(findCurrent(tasks)).toMatchObject({ chunk: null, limitMin: null, task: { title: 'Laundry' } });
+    expect(findCurrent(tasks)).toMatchObject({ chunk: null, task: { title: 'Laundry' } });
 
     tasks = startChunk(tasks, id(tasks, 'Outline'), NOW + MINUTE);
     expect(findRunning(tasks)?.chunk?.title).toBe('Outline');
@@ -43,7 +43,7 @@ describe('timing a task with no chunks', () => {
   test('its first chunks stop it and keep its time, and then only chunks can be started', () => {
     let tasks = essayWith();
     const task = tasks[0]!;
-    tasks = addChunk(startTask(tasks, task.id, NOW), task.id, 'Outline', 10, NOW + 5 * MINUTE);
+    tasks = addChunk(startTask(tasks, task.id, NOW), task.id, 'Outline', NOW + 5 * MINUTE);
     expect(findCurrent(tasks)).toBeNull();
     expect(startTask(tasks, task.id, NOW)).toBe(tasks);
 
@@ -57,11 +57,11 @@ describe('timing a task with no chunks', () => {
     expect(findRunning(tasks)).not.toBeNull();
   });
 
-  test('a browser restart pauses it and counts at most 120 minutes of that run', () => {
+  test('a browser restart pauses it and counts at most 60 minutes of that run', () => {
     const [task] = essayWith();
     let tasks = startTask([{ ...task!, loggedMs: 30 * MINUTE }], task!.id, NOW);
     tasks = recoverAfterRestart(tasks, NOW + 900 * MINUTE);
-    expect(tasks[0]).toMatchObject({ loggedMs: 150 * MINUTE, runningSince: null, paused: true });
+    expect(tasks[0]).toMatchObject({ loggedMs: 90 * MINUTE, runningSince: null, paused: true });
   });
 });
 
@@ -86,7 +86,7 @@ describe('finishing a task', () => {
     let tasks = essayWith('Outline', 'Intro', 'Draft');
     const taskId = tasks[0]!.id;
     tasks = finishChunk(tasks, id(tasks, 'Outline'), NOW);
-    expect(chunksLeft(tasks[0]!)).toBe(2);
+    expect(unfinishedChunks(tasks[0]!)).toHaveLength(2);
 
     tasks = startChunk(tasks, id(tasks, 'Intro'), NOW);
     tasks = finishTask(tasks, taskId, NOW + 3 * MINUTE);
@@ -106,11 +106,11 @@ describe('finishing a task', () => {
     tasks = endUndo(finishChunk(tasks, chunkId, NOW));
     const attempts = [
       renameTask(tasks, taskId, 'X'), setDetails(tasks, taskId, 'X'),
-      addChunk(tasks, taskId, 'X', 10, NOW), deleteChunk(tasks, chunkId),
-      editChunk(tasks, chunkId, { title: 'X' }, NOW), reopenChunk(tasks, chunkId),
+      addChunk(tasks, taskId, 'X', NOW), deleteChunk(tasks, chunkId),
+      renameChunk(tasks, chunkId, 'X'), reopenChunk(tasks, chunkId),
       startChunk(tasks, chunkId, NOW), startTask(tasks, taskId, NOW), undoFinish(tasks, taskId),
       finishTask(tasks, taskId, NOW + 9), finishChunk(tasks, chunkId, NOW + 9),
-      applyPlan(tasks, taskId, { title: 'X', chunks: [{ title: 'X' }] }, 10),
+      applyPlan(tasks, taskId, { title: 'X', chunks: ['X'] }),
     ];
     for (const after of attempts) expect(after).toEqual(tasks);
     expect(deleteTask(tasks, taskId)).toEqual([]);

@@ -5,7 +5,7 @@ import {
 import { applyPlan, newTask } from './tasks';
 
 const LONG = 'Write a 1500-word essay comparing two causes of the French Revolution, with five sources and a bibliography.';
-const PLAN = { title: 'French Revolution Essay', chunks: [{ title: 'Find five sources' }] };
+const PLAN = { title: 'French Revolution Essay', chunks: ['Find five sources'] };
 
 test('only one short line counts as a title', () => {
   expect(isTitle('  Buy milk ')).toBe(true);
@@ -44,7 +44,7 @@ describe('the whole text as one task', () => {
     const imports = setFound(waiting, waiting[0]!.id, [asOneTask(LONG)]);
     const titleAfterPlan = (from: typeof imports) => {
       const tasks = addFound([], from[0]!.found!, 1);
-      return applyPlan(tasks, tasks[0]!.id, PLAN, 30)[0]!.title;
+      return applyPlan(tasks, tasks[0]!.id, PLAN)[0]!.title;
     };
     expect(titleAfterPlan(imports)).toBe('French Revolution Essay');
     expect(titleAfterPlan(renameFound(imports, imports[0]!.found![0]!.id, 'Mine'))).toBe('Mine');

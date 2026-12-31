@@ -9,7 +9,7 @@ test('a task has one row, with progress rounded down and all its time', () => {
   let tasks = startTask([task], task.id, 0);
   expect(buildLog(tasks, 0)[0]).toMatchObject({ percent: 0, status: 'In progress', chunks: [] });
 
-  for (const title of ['Outline', 'Intro', 'Draft']) tasks = addChunk(tasks, task.id, title, 30, 2 * MINUTE);
+  for (const title of ['Outline', 'Intro', 'Draft']) tasks = addChunk(tasks, task.id, title, 2 * MINUTE);
   const [outline, intro] = tasks[0]!.chunks.map((c) => c.id);
   tasks = finishChunk(startChunk(tasks, outline!, 0), outline!, 10 * MINUTE);
   tasks = startChunk(tasks, intro!, 20 * MINUTE);

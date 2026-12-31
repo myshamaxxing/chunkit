@@ -19,19 +19,18 @@ _Avoid_: Suggestion (that is for chunks)
 Picking which found tasks to keep. The rest are dropped.
 
 **Chunk**:
-One small, concrete piece of a task, sized to be easily finished within its time limit.
+One small, concrete piece of a task, small enough to start without dread.
 _Avoid_: Subtask, step
 
-**Chunk length**:
-How long the user prefers to work on one chunk. It is a personal preference, and it gives each new chunk its time limit.
-_Avoid_: Estimate
+**Chunk more**:
+Breaking a task's unfinished chunks into smaller ones. Done chunks stay as they are.
+_Avoid_: Re-chunk, split
 
-**Time limit**:
-The minutes a chunk is meant to be beaten in. It is not a prediction of how long the work will take. A task that hasn't been chunked has none.
-_Avoid_: Estimate, duration
+**Earlier work**:
+Time spent on a task before it had chunks, or on chunks that were later replaced by smaller ones.
 
 **Time spent**:
-The stopwatch time recorded on a chunk, or added up across a task. The user can pause it but never correct it.
+The stopwatch time recorded on a chunk, or added up across a task. The user can pause it but never correct it, and it is never compared with a target.
 _Avoid_: Time of completion, actual time
 
 **Progress**:
@@ -44,6 +43,3 @@ _Avoid_: Done, deleted
 **Finished**:
 A task that is over for good, with progress at 100%. It happens when its last chunk is done, or when the user marks the whole task done. It can no longer be changed. Chunks are done; tasks are finished.
 _Avoid_: Completed, closed
-
-**Mixed lengths**:
-The alternative to one chunk length for everything: each chunk gets its own time limit to suit its work.

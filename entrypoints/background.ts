@@ -1,5 +1,5 @@
-// Background service worker: the right-click menu, a notification when a chunk reaches its
-// time limit, and "Still working on this?" when a stopwatch has run far too long.
+// Background service worker: the right-click menu, and "Still working on this?" when a
+// stopwatch has run for a long time.
 // Chrome shuts this down when idle, so it keeps no state: only alarms and saved data.
 import { newImport } from '@/src/core/imports';
 import { isCheckWaiting, wakeTimes } from '@/src/core/stopwatch';
@@ -10,7 +10,6 @@ import type { Task } from '@/src/core/types';
 import { findDetailsTarget } from '@/src/lib/detailsTarget';
 import { addedTextItem, changeImports, changeTasks, openRequestItem, tasksItem } from '@/src/lib/store';
 
-const TIME_UP = 'time-limit-reached';
 const CHECK = 'still-working'; // also the notification's id
 const PAUSE = 'pause-forgotten';
 const MENU = 'chunk-selection';
@@ -35,7 +34,6 @@ export default defineBackground(() => {
   });
 
   browser.alarms.onAlarm.addListener(async (alarm) => {
-    if (alarm.name === TIME_UP) await notifyTimeUp();
     if (alarm.name === CHECK) await askIfStillWorking();
     if (alarm.name === PAUSE) {
       await changeTasks((tasks) => pauseForgotten(tasks, Date.now()));
@@ -59,17 +57,6 @@ async function pauseRunning() {
   await changeTasks((tasks) => {
     const running = findRunning(tasks);
     return running ? pause(tasks, (running.chunk ?? running.task).id, Date.now()) : tasks;
-  });
-}
-
-async function notifyTimeUp() {
-  const running = findRunning(await tasksItem.getValue());
-  if (!running?.chunk) return;
-  await browser.notifications.create({
-    type: 'basic',
-    iconUrl: browser.runtime.getURL('/icon/128.png'),
-    title: `${running.chunk.timeLimitMin} min is up`,
-    message: `${running.chunk.title}: finish up, keep going, or take a break.`,
   });
 }
 
@@ -123,14 +110,13 @@ async function sendSelection(text: string, tabWindowId: number | undefined) {
 async function schedule(tasks: Task[]) {
   const now = Date.now();
   const running = findRunning(tasks);
-  const times = running && wakeTimes(running.stopwatch, running.limitMin);
+  const times = running && wakeTimes(running.stopwatch);
   const waiting = running !== null && isCheckWaiting(running.stopwatch, now);
 
   const setAlarm = (name: string, when: number | null | undefined) =>
     when != null ? browser.alarms.create(name, { when }) : browser.alarms.clear(name);
   const ifAhead = (when: number | null | undefined) => (when != null && when > now ? when : null);
   await Promise.all([
-    setAlarm(TIME_UP, ifAhead(times?.timeUp)),
     setAlarm(CHECK, ifAhead(times?.check)),
     setAlarm(PAUSE, times?.pause), // even if it is late, such as after sleep
     waiting ? undefined : browser.notifications.clear(CHECK),

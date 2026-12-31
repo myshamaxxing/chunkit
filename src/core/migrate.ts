@@ -1,28 +1,29 @@
 // Upgrades tasks saved by older versions of the app.
-import { moveCheck } from './stopwatch';
+import { askLater } from './stopwatch';
 import type { Chunk, Suggestion, Task } from './types';
 
-type Old<T> = Omit<T, 'timeLimitMin'> & { timeLimitMin?: number; estimateMin?: number };
+/** Fields that older versions saved and this one doesn't use. */
+type Old<T> = T & { timeLimitMin?: number; estimateMin?: number; fromAi?: boolean };
 type OldTask = Omit<Task, 'suggestions' | 'chunks'> & { suggestions: Old<Suggestion>[]; chunks: Old<Chunk>[] };
 
-function renameEstimate<T>({ estimateMin, ...rest }: Old<T>): T {
-  return (estimateMin === undefined ? rest : { ...rest, timeLimitMin: estimateMin }) as T;
+function withoutLimit<T>({ timeLimitMin, estimateMin, fromAi, ...rest }: Old<T>): T {
+  return rest as T;
 }
 
 /**
- * Version 2: "estimateMin" became "timeLimitMin", and tasks got a stopwatch and an ending.
- * Nothing is finished automatically. Safe to run on tasks already upgraded.
+ * Version 3: chunks no longer have a time limit. It also covers tasks from version 1, which had
+ * no stopwatch or ending of their own. Nothing is finished automatically. Safe to run twice.
  */
-export function upgradeToV2(saved: unknown, now: number): Task[] {
+export function upgradeToV3(saved: unknown, now: number): Task[] {
   return (saved as OldTask[]).map((t) => ({
     ...t,
     loggedMs: t.loggedMs ?? 0,
     runningSince: t.runningSince ?? null,
     finishedAt: t.finishedAt ?? null,
-    suggestions: t.suggestions.map((s) => renameEstimate<Suggestion>(s)),
+    suggestions: t.suggestions.map((s) => withoutLimit<Suggestion>(s)),
     chunks: t.chunks.map((old) => {
-      const c = renameEstimate<Chunk>(old);
-      return c.checkAtMs === undefined ? moveCheck(c, c.timeLimitMin, now) : c;
+      const c = withoutLimit<Chunk>(old);
+      return c.checkAtMs === undefined ? askLater(c, now) : c;
     }),
   }));
 }

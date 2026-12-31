@@ -7,7 +7,7 @@ interface Props {
   /** What this is, for screen readers. */
   label: string;
   onSave: (value: string) => void;
-  type?: 'text' | 'number' | 'multiline';
+  type?: 'text' | 'multiline';
 }
 
 export default function EditableText({ value, label, onSave, type = 'text' }: Props) {
@@ -61,8 +61,7 @@ export default function EditableText({ value, label, onSave, type = 'text' }: Pr
     <textarea className="input w-full" rows={10} {...shared} onChange={(e) => setDraft(e.target.value)} />
   ) : (
     <input
-      className={type === 'number' ? 'input w-16' : 'input w-full'}
-      type={type}
+      className="input w-full"
       {...shared}
       onChange={(e) => setDraft(e.target.value)}
       onFocus={(e) => e.target.select()}

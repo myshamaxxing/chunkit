@@ -1,25 +1,25 @@
 // Saved data. Popup, side panel and background all share it through browser storage.
 import { storage } from '#imports';
-import { DEFAULT_CHUNK_MIN } from '../core/tasks';
-import { upgradeToV2 } from '../core/migrate';
+import { upgradeToV3 } from '../core/migrate';
 import type { Import, Task } from '../core/types';
+
+/** The tasks exactly as they were before time limits were removed, in case that is ever needed. */
+const tasksBackupItem = storage.defineItem<unknown>('local:tasksBeforeV3', { fallback: null });
 
 export const tasksItem = storage.defineItem<Task[]>('local:tasks', {
   fallback: [],
-  version: 2,
-  migrations: { 2: (saved: unknown) => upgradeToV2(saved, Date.now()) },
+  version: 3,
+  migrations: {
+    // Also covers version 1.
+    3: async (saved: unknown) => {
+      if ((await tasksBackupItem.getValue()) === null) await tasksBackupItem.setValue(saved);
+      return upgradeToV3(saved, Date.now());
+    },
+  },
 });
 /** Imported texts whose tasks still have to be picked. Kept until the user picks or dismisses them. */
 export const importsItem = storage.defineItem<Import[]>('local:imports', { fallback: [] });
 export const apiKeyItem = storage.defineItem<string>('local:apiKey', { fallback: '' });
-
-/** How long the user wants chunks to be. Stays the same until they change it. */
-export const chunkMinItem = storage.defineItem<number>('local:chunkMin', {
-  fallback: DEFAULT_CHUNK_MIN,
-});
-
-/** Let the AI give each chunk its own time limit, instead of the same length for all. */
-export const mixedLengthsItem = storage.defineItem<boolean>('local:mixedLengths', { fallback: false });
 
 /** What was just done, for the message in the popup and side panel. No chunkId: the task itself. */
 export interface LastDone {

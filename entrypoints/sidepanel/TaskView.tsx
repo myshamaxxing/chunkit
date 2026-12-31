@@ -8,30 +8,28 @@ import {
   applyPlan,
   deleteChunk,
   deleteTask,
-  editChunk,
-  editSuggestion,
+  renameChunk,
+  renameSuggestion,
   renameTask,
   reopenChunk,
   setDetails,
+  unfinishedChunks,
 } from '@/src/core/tasks';
 import type { Chunk, Task } from '@/src/core/types';
 import { holdDetailsTarget } from '@/src/lib/detailsTarget';
 import { addedTextItem, apiKeyItem, changeTasks } from '@/src/lib/store';
-import { suggestChunks, type Sizing } from '@/src/lib/suggest';
+import { suggestChunks } from '@/src/lib/suggest';
 import EditableText from '@/src/ui/EditableText';
 import { useStored } from '@/src/ui/hooks';
-import MinutesInput from '@/src/ui/MinutesInput';
-import TimeLimit from '@/src/ui/TimeLimit';
 import { ChunkButtons, TaskButtons } from '@/src/ui/WorkButtons';
 
 interface Props {
   task: Task;
-  sizing: Sizing;
   onOpenSettings: () => void;
   onDeleted: () => void;
 }
 
-export default function TaskView({ task, sizing, onOpenSettings, onDeleted }: Props) {
+export default function TaskView({ task, onOpenSettings, onDeleted }: Props) {
   const apiKey = useStored(apiKeyItem);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -47,6 +45,10 @@ export default function TaskView({ task, sizing, onOpenSettings, onDeleted }: Pr
     return changeTasks((t) => addDetails(t, task.id, text));
   }
 
+  // Asking again does the same thing as the first time.
+  const unfinished = unfinishedChunks(task);
+  const more = task.suggestions.length > 0 ? task.replacing !== undefined : unfinished.length > 0;
+
   async function suggest() {
     if (!apiKey) return;
     setLoading(true);
@@ -57,8 +59,8 @@ export default function TaskView({ task, sizing, onOpenSettings, onDeleted }: Pr
         await saveDetails(details);
         latest = { ...task, details: details.trim() || undefined, titleSettled: true };
       }
-      const plan = await suggestChunks(apiKey, latest, sizing);
-      await changeTasks((t) => applyPlan(t, task.id, plan, sizing.chunkMin));
+      const plan = await suggestChunks(apiKey, latest, more);
+      await changeTasks((t) => applyPlan(t, task.id, plan, more ? unfinished.map((c) => c.id) : undefined));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
     } finally {
@@ -85,7 +87,7 @@ export default function TaskView({ task, sizing, onOpenSettings, onDeleted }: Pr
         <TaskButtons task={task} />
         {task.runningSince === null && task.loggedMs > 0 && (
           <span className="muted">
-            {formatClock(task.loggedMs)} spent{task.chunks.length > 0 && ' before chunking'}
+            {formatClock(task.loggedMs)} spent{task.chunks.length > 0 && ' on earlier work'}
           </span>
         )}
       </div>
@@ -111,7 +113,7 @@ export default function TaskView({ task, sizing, onOpenSettings, onDeleted }: Pr
         <Suggestions key={task.suggestions[0]?.id} task={task} loading={loading} onRetry={suggest} />
       ) : apiKey ? (
         <button className="btn" disabled={loading} onClick={suggest}>
-          {loading ? 'Thinking…' : 'Suggest chunks'}
+          {loading ? 'Thinking…' : more ? 'Chunk more' : 'Suggest chunks'}
         </button>
       ) : (
         apiKey === '' && (
@@ -130,7 +132,7 @@ export default function TaskView({ task, sizing, onOpenSettings, onDeleted }: Pr
         ))}
       </ul>
 
-      <AddChunk taskId={task.id} chunkMin={sizing.chunkMin} />
+      <AddChunk taskId={task.id} />
       <button className="btn" onClick={remove}>Delete task</button>
     </section>
   );
@@ -195,7 +197,11 @@ interface SuggestionsProps {
 }
 
 function Suggestions({ task, loading, onRetry }: SuggestionsProps) {
-  const [pickedIds, setPickedIds] = useState<string[]>([]);
+  const replacing = task.replacing !== undefined;
+  const [pickedIds, setPickedIds] = useState(
+    // These stand in for chunks the user already has, so leaving one out has to be on purpose.
+    replacing ? task.suggestions.map((s) => s.id) : [],
+  );
   const picked = task.suggestions.filter((s) => pickedIds.includes(s.id));
 
   function toggle(id: string) {
@@ -204,7 +210,11 @@ function Suggestions({ task, loading, onRetry }: SuggestionsProps) {
 
   return (
     <div className="box stack">
-      <p>Pick the ones you’ll actually do. Double-click any to change it.</p>
+      <p>
+        {replacing
+          ? 'These smaller chunks will replace your unfinished ones. Untick any you don’t need, or double-click to change it.'
+          : 'Pick the ones you’ll actually do. Double-click any to change it.'}
+      </p>
       {task.suggestions.map((s) => (
         <div key={s.id} className="row">
           <input
@@ -217,14 +227,9 @@ function Suggestions({ task, loading, onRetry }: SuggestionsProps) {
             <EditableText
               label="Suggestion"
               value={s.title}
-              onSave={(title) => changeTasks((t) => editSuggestion(t, s.id, { title }))}
+              onSave={(title) => changeTasks((t) => renameSuggestion(t, s.id, title))}
             />
           </span>
-          <MinutesInput
-            label="Time limit"
-            value={s.timeLimitMin}
-            onChange={(timeLimitMin) => changeTasks((t) => editSuggestion(t, s.id, { timeLimitMin }))}
-          />
         </div>
       ))}
       <div className="row flex-wrap">
@@ -233,13 +238,13 @@ function Suggestions({ task, loading, onRetry }: SuggestionsProps) {
           disabled={picked.length === 0}
           onClick={() => changeTasks((t) => acceptSuggestions(t, task.id, picked, Date.now()))}
         >
-          Add {picked.length} picked
+          {replacing ? `Replace with ${picked.length}` : `Add ${picked.length} picked`}
         </button>
         <button className="btn" disabled={loading} onClick={onRetry}>
           {loading ? 'Thinking…' : 'Suggest again'}
         </button>
         <button className="btn" onClick={() => changeTasks((t) => acceptSuggestions(t, task.id, [], Date.now()))}>
-          Dismiss
+          {replacing ? 'Keep my chunks' : 'Dismiss'}
         </button>
       </div>
     </div>
@@ -255,14 +260,11 @@ function ChunkRow({ task, chunk }: { task: Task; chunk: Chunk }) {
         <EditableText
           label="Chunk"
           value={chunk.title}
-          onSave={(title) => changeTasks((t) => editChunk(t, chunk.id, { title }, Date.now()))}
+          onSave={(title) => changeTasks((t) => renameChunk(t, chunk.id, title))}
         />
       </p>
-      <p className="muted">
-        <TimeLimit chunk={chunk} />
-        {!running && chunk.loggedMs > 0 && ` · ${formatClock(chunk.loggedMs)} spent`}
-        {running && ' · running'}
-      </p>
+      {running && <p className="muted">Running</p>}
+      {!running && chunk.loggedMs > 0 && <p className="muted">{formatClock(chunk.loggedMs)} spent</p>}
       {!running && (
         <div className="row flex-wrap">
           {done ? (
@@ -279,20 +281,15 @@ function ChunkRow({ task, chunk }: { task: Task; chunk: Chunk }) {
   );
 }
 
-function AddChunk({ taskId, chunkMin }: { taskId: string; chunkMin: number }) {
+function AddChunk({ taskId }: { taskId: string }) {
   const [title, setTitle] = useState('');
-  const [ownMinutes, setOwnMinutes] = useState<number | null>(null);
-  const [added, setAdded] = useState(0); // redraws the minutes box after each add
-  const minutes = ownMinutes ?? chunkMin; // the chosen length, unless changed for this one
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const clean = title.trim();
     if (!clean) return;
     setTitle('');
-    setOwnMinutes(null);
-    setAdded((n) => n + 1);
-    await changeTasks((t) => addChunk(t, taskId, clean, minutes, Date.now()));
+    await changeTasks((t) => addChunk(t, taskId, clean, Date.now()));
   }
 
   return (
@@ -303,12 +300,6 @@ function AddChunk({ taskId, chunkMin }: { taskId: string; chunkMin: number }) {
         placeholder="Add a chunk"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-      />
-      <MinutesInput
-        key={`${chunkMin}-${added}`}
-        label="Time limit"
-        value={minutes}
-        onChange={setOwnMinutes}
       />
       <button className="btn">Add</button>
     </form>
