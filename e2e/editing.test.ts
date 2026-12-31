@@ -1,16 +1,15 @@
 import { expect } from 'vitest';
 import { test } from './fixture';
 
-test('titles, chunks and times can be edited, and everything is still there after reopening', async ({ app }) => {
+test('titles and chunks can be edited, and everything is still there after reopening', async ({ app }) => {
   const { panel } = app;
   await panel.fill('Task', 'Esay');
   await panel.click('Add');
   await panel.openTask();
-  await panel.fill('Chunk length', '45');
   await panel.sees('Add details');
   await panel.fill('New chunk', 'Outlin');
   await panel.click('Add');
-  await panel.sees('Time limit: 45 min'); // uses the chosen length
+  await panel.sees('Outlin');
 
   await panel.doubleClickAndType('Esay', 'Essay');
   await panel.page.keyboard.press('Enter');
@@ -18,9 +17,6 @@ test('titles, chunks and times can be edited, and everything is still there afte
   await panel.doubleClickAndType('Outlin', 'Outline');
   await panel.page.keyboard.press('Enter');
   await panel.sees('Outline');
-  await panel.doubleClickAndType('45', '20');
-  await panel.page.keyboard.press('Enter');
-  await panel.sees('Time limit: 20 min');
 
   await panel.doubleClickAndType('Essay', 'Changed my mind');
   await panel.page.keyboard.press('Escape');
@@ -30,50 +26,45 @@ test('titles, chunks and times can be edited, and everything is still there afte
   await panel.openTask();
   await panel.sees('Essay');
   await panel.sees('Outline');
-  await panel.sees('Time limit: 20 min');
 
   await panel.click('Delete task');
   await panel.sees('No tasks yet');
 });
 
-test('a paused chunk’s time limit can be changed, and a done one’s cannot until it is undone', async ({ app }) => {
+test('a done chunk can be undone', async ({ app }) => {
   const { panel } = app;
   await panel.fill('Task', 'Essay');
   await panel.click('Add');
   await panel.openTask();
-  await panel.fill('New chunk', 'Outline');
-  await panel.click('Add');
-  await panel.fill('New chunk', 'Intro');
-  await panel.click('Add');
-  await panel.page.waitForFunction(() => document.querySelectorAll('li').length === 2);
+  for (const [i, title] of ['Outline', 'Intro'].entries()) {
+    await panel.fill('New chunk', title);
+    await panel.click('Add');
+    await panel.page.waitForFunction((n) => document.querySelectorAll('li').length === n, {}, i + 1);
+  }
   await panel.click('Start');
   await panel.click('Pause');
   await panel.sees('Paused · Essay');
-  await panel.doubleClickAndType('30', '20');
-  await panel.page.keyboard.press('Enter');
-  await panel.sees('Time limit: 20 min');
-
-  const editable = () => panel.page.$$eval('[aria-label^="Time limit: "]', (found) => found.length);
   await panel.click('Done');
   await panel.sees('Undo');
-  await panel.sees('Time limit: 20 min');
-  expect(await editable()).toBe(1);
   await panel.click('Undo');
   await panel.doesNotSee('Undo');
-  expect(await editable()).toBe(2);
 });
 
-test('tasks saved before time limits were renamed still open with their times', async ({ app }) => {
+test('tasks saved with time limits open without them, keep their times, and are backed up', async ({ app }) => {
   const { panel } = app;
-  await app.saveTasks([{
-    id: 't', title: 'Essay', createdAt: 1, suggestions: [],
-    chunks: [{ id: 'c', title: 'Outline', estimateMin: 25, loggedMs: 65_000, runningSince: null, doneAt: null }],
-  }]);
+  const old = [{
+    id: 't', title: 'Essay', createdAt: 1, suggestions: [], loggedMs: 0, runningSince: null, finishedAt: null,
+    chunks: [{ id: 'c', title: 'Outline', timeLimitMin: 25, loggedMs: 65_000, runningSince: null, doneAt: null }],
+  }];
+  await app.saveTasks(old);
+  await app.forgetVersion();
   await panel.page.reload();
   await panel.openTask();
   await panel.sees('Outline');
-  await panel.sees('Time limit: 25 min');
   await panel.sees('1:05 spent');
+  await panel.doesNotSee('25');
+  expect(await app.saved('tasksBeforeV3')).toEqual(old);
+  expect(JSON.stringify(await app.saved('tasks'))).not.toContain('timeLimitMin');
 });
 
 test('a task can be marked done early after a warning, and that can be undone', async ({ app }) => {

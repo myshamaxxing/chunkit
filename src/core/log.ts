@@ -9,7 +9,7 @@ export interface LogRow {
   percent: number;
   doneCount: number;
   totalMs: number;
-  /** Time spent on the task itself, before it had chunks. */
+  /** Time spent before it had chunks, or on chunks that were replaced by smaller ones. */
   ownMs: number;
   chunks: { id: string; title: string; spentMs: number; state: 'done' | 'skipped' | 'not done' }[];
 }

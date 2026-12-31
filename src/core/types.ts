@@ -17,20 +17,15 @@ export interface Stopwatch {
 export interface Suggestion {
   id: string;
   title: string;
-  timeLimitMin: number;
 }
 
 export interface Chunk extends Stopwatch {
   id: string;
   title: string;
-  /** Minutes to beat, not a prediction. Fixed once the chunk is done. */
-  timeLimitMin: number;
   doneAt: number | null;
-  /** Suggested by the AI, so how it went can guide the size of new ones. */
-  fromAi?: boolean;
 }
 
-/** A task. Its own stopwatch only runs while it has no chunks. */
+/** A task. Its own stopwatch only runs while it has no chunks, and keeps the time of replaced ones. */
 export interface Task extends Stopwatch {
   id: string;
   title: string;
@@ -41,6 +36,8 @@ export interface Task extends Stopwatch {
   details?: string;
   /** AI ideas the user hasn't picked from yet. */
   suggestions: Suggestion[];
+  /** The chunks those ideas would replace, by id, when they came from "Chunk more". */
+  replacing?: string[];
   chunks: Chunk[];
   /** Once set, the task is locked. */
   finishedAt: number | null;
@@ -51,7 +48,7 @@ export interface Task extends Stopwatch {
 /** What the AI sends back. */
 export interface Plan {
   title: string;
-  chunks: { title: string; timeLimitMin?: number }[];
+  chunks: string[];
 }
 
 /** A possible task found in imported text. */

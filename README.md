@@ -27,16 +27,16 @@ The main screen is a to-do list. Add tasks in any of these ways:
 Longer text goes to the AI, which finds the tasks in it, and you pick which ones to keep. Without an
 API key, each line becomes a task to pick from.
 
-Chunking is optional: open a task and choose **Suggest chunks**, or add chunks yourself.
+Chunking is optional: open a task and choose **Suggest chunks**, or add chunks yourself. The AI decides
+how many chunks suit the task. If they still feel too big, **Chunk more** breaks the unfinished ones
+into smaller pieces. Double-click any title, chunk or details to edit it.
 
-Set **Make my chunks** to the length you want, or choose **Mixed lengths** to let the AI give each
-chunk its own time limit. Chunks start out sized to take about half their limit, so the time can be
-beaten, and come closer to it as you keep beating them. Double-click any title, chunk, time or details to edit it.
+The stopwatch only counts up. There are no time limits and nothing to beat.
 
 A task can be timed without chunks too. Mark it done whenever you like, or finish its last chunk.
 Finished tasks move to the **Log**, which can also show unfinished ones.
 
-If a stopwatch runs far too long, the app asks "Still working on this?" and pauses it after 10
+After an hour on the stopwatch, the app asks "Still working on this?" and pauses it after 10
 minutes without an answer.
 
 ### Use it without `npm run dev`
@@ -67,7 +67,7 @@ It uses a stand-in for Claude, so it costs nothing and needs no API key.
 |---|---|
 | `entrypoints/popup/` | Small toolbar popup: quick actions |
 | `entrypoints/sidepanel/` | Panel beside the page: to-do list, one task, log, settings |
-| `entrypoints/background.ts` | Service worker: right-click menu, timers, notifications |
+| `entrypoints/background.ts` | Service worker: right-click menu, "Still working on this?" |
 | `src/core/` | Plain TypeScript logic (data model, imports, stopwatch, log), reusable later |
 | `src/lib/` | Saved data, and the Claude calls that find tasks and suggest chunks |
 | `src/ui/` | Components shared by the popup and side panel |
@@ -80,6 +80,6 @@ It uses a stand-in for Claude, so it costs nothing and needs no API key.
 ## Plan
 
 1. A to-do list, with importing and review (done)
-2. Chunking without time limits, sized to each task, and "Chunk more"
+2. Chunking without time limits, sized to each task, and "Chunk more" (done)
 3. Optional methods, switched on in Settings
 4. A "boring" flag with ways to make the work easier to face

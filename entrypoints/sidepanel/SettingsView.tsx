@@ -29,9 +29,8 @@ export default function SettingsView() {
       <p className="muted">
         Used to find tasks in text you import, and to suggest chunks. It’s stored unencrypted in this
         browser and sent only to Anthropic. The text you import goes with it, and when you ask for
-        chunks, so do the task’s name and details, your chunk length, and one number
-        for how much of the time limit a chunk should take. That number comes from how past chunks
-        went, but your task history itself never leaves this browser.
+        chunks, so do the task’s name,
+        details and chunks. Your times and your other tasks never leave this browser.
       </p>
       <div className="row">
         <button className="btn">Save</button>

@@ -2,13 +2,12 @@
 // Used by popup and side panel.
 import { formatClock } from '../core/log';
 import { elapsedMs, isCheckWaiting } from '../core/stopwatch';
-import { editChunk, findCurrent, pause, stillWorking } from '../core/tasks';
+import { findCurrent, pause, renameChunk, stillWorking } from '../core/tasks';
 import type { Task } from '../core/types';
 import { finishChunkNow, finishTaskNow, startChunkNow, startTaskNow } from '../lib/actions';
 import { changeTasks } from '../lib/store';
 import EditableText from './EditableText';
 import { useNow } from './hooks';
-import TimeLimit from './TimeLimit';
 
 export default function CurrentWork({ tasks }: { tasks: Task[] }) {
   const current = findCurrent(tasks);
@@ -19,7 +18,6 @@ export default function CurrentWork({ tasks }: { tasks: Task[] }) {
   const { task, chunk, stopwatch } = current;
   const id = chunk?.id ?? task.id;
   const elapsed = elapsedMs(stopwatch, now);
-  const over = chunk !== null && elapsed > chunk.timeLimitMin * 60_000;
 
   return (
     <section className="box" aria-label="Current work">
@@ -29,16 +27,11 @@ export default function CurrentWork({ tasks }: { tasks: Task[] }) {
           <EditableText
             label="Chunk"
             value={chunk.title}
-            onSave={(title) => changeTasks((t) => editChunk(t, chunk.id, { title }, Date.now()))}
+            onSave={(title) => changeTasks((t) => renameChunk(t, chunk.id, title))}
           />
         </p>
       )}
       <p className="text-3xl tabular-nums">{formatClock(elapsed)}</p>
-      {chunk && (
-        <p className="muted">
-          <TimeLimit chunk={chunk} />{over && ' (past it, and that’s okay)'}
-        </p>
-      )}
       {isCheckWaiting(stopwatch, now) && (
         <div className="row" role="alert">
           <span>Still working on this?</span>

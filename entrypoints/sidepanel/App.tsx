@@ -1,11 +1,9 @@
 // Side panel: the main screen. Switches between Tasks, one task, Log and Settings.
 import { useEffect, useState } from 'react';
-import { targetShare } from '@/src/core/targetShare';
 import { leaveDoneMessage } from '@/src/lib/actions';
-import { chunkMinItem, importsItem, mixedLengthsItem, openRequestItem, tasksItem } from '@/src/lib/store';
+import { importsItem, openRequestItem, tasksItem } from '@/src/lib/store';
 import { useStored } from '@/src/ui/hooks';
 import AddTask from '@/src/ui/AddTask';
-import MinutesInput from '@/src/ui/MinutesInput';
 import CurrentWork from '@/src/ui/CurrentWork';
 import DoneMessage from '@/src/ui/DoneMessage';
 import ImportReview from './ImportReview';
@@ -19,8 +17,6 @@ type View = { name: 'tasks' } | { name: 'task'; id: string } | { name: 'log' } |
 export default function App() {
   const tasks = useStored(tasksItem);
   const [view, setView] = useState<View>({ name: 'tasks' });
-  const chunkMin = useStored(chunkMinItem);
-  const mixed = useStored(mixedLengthsItem);
   const imports = useStored(importsItem);
   const request = useStored(openRequestItem);
 
@@ -40,7 +36,7 @@ export default function App() {
     });
   }, [request]);
 
-  if (!tasks || !imports || chunkMin === undefined || mixed === undefined) return null;
+  if (!tasks || !imports) return null;
 
   const unfinished = tasks.filter((t) => t.finishedAt === null);
   const openTask = view.name === 'task' ? unfinished.find((t) => t.id === view.id) : undefined;
@@ -57,29 +53,12 @@ export default function App() {
       <DoneMessage tasks={tasks} />
       <CurrentWork tasks={tasks} />
 
-      {openTask && (
-        <div className="row">
-          <span>Make my chunks</span>
-          <MinutesInput label="Chunk length" value={chunkMin} onChange={(min) => chunkMinItem.setValue(min)} />
-          <select
-            className="input"
-            aria-label="Same or mixed lengths"
-            value={mixed ? 'mixed' : 'same'}
-            onChange={(e) => mixedLengthsItem.setValue(e.target.value === 'mixed')}
-          >
-            <option value="same">Same length</option>
-            <option value="mixed">Mixed lengths</option>
-          </select>
-        </div>
-      )}
-
       {view.name === 'log' && <LogView tasks={tasks} onOpenTask={(id) => go({ name: 'task', id })} />}
       {view.name === 'settings' && <SettingsView />}
       {openTask && (
         <TaskView
           key={openTask.id}
           task={openTask}
-          sizing={{ chunkMin, mixed, targetShare: targetShare(tasks) }}
           onOpenSettings={() => go({ name: 'settings' })}
           onDeleted={() => setView({ name: 'tasks' })}
         />

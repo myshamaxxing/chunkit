@@ -2,19 +2,10 @@
 import * as watch from './stopwatch';
 import type { Chunk, Plan, Stopwatch, Suggestion, Task } from './types';
 
-export const MAX_TIME_LIMIT_MIN = 480;
-export const DEFAULT_CHUNK_MIN = 30;
-
-export function cleanTimeLimit(min: number): number {
-  if (!Number.isFinite(min)) return 10;
-  return Math.min(MAX_TIME_LIMIT_MIN, Math.max(1, Math.round(min)));
-}
-
-function newChunk(title: string, timeLimitMin: number): Chunk {
+function newChunk(title: string): Chunk {
   return {
     id: crypto.randomUUID(),
     title,
-    timeLimitMin: cleanTimeLimit(timeLimitMin),
     loggedMs: 0,
     runningSince: null,
     doneAt: null,
@@ -44,12 +35,12 @@ function updateChunk(tasks: Task[], chunkId: string, change: (c: Chunk) => Chunk
 /** Applies a change to every stopwatch: each unfinished task's own, and its chunks'. */
 function mapWatches(
   tasks: Task[],
-  change: <T extends Stopwatch & { id: string }>(w: T, limitMin: number | null) => T,
+  change: <T extends Stopwatch & { id: string }>(w: T) => T,
 ): Task[] {
   return tasks.map((t) =>
     t.finishedAt !== null
       ? t
-      : { ...change(t, null), chunks: t.chunks.map((c) => change(c, c.timeLimitMin)) },
+      : { ...change(t), chunks: t.chunks.map((c) => change(c)) },
   );
 }
 
@@ -76,41 +67,29 @@ export function addDetails(tasks: Task[], taskId: string, details: string): Task
   }));
 }
 
-type Editable = Partial<Pick<Chunk, 'title' | 'timeLimitMin'>>;
-
-/** A done chunk keeps its time limit, so the record of beating it stays true. */
-export function editChunk(tasks: Task[], chunkId: string, change: Editable, now: number): Task[] {
-  return updateChunk(tasks, chunkId, (c) => {
-    const { timeLimitMin, ...rest } = change;
-    if (timeLimitMin === undefined || c.doneAt !== null) return { ...c, ...rest };
-    return watch.moveCheck({ ...c, ...rest, timeLimitMin }, timeLimitMin, now);
-  });
+export function renameChunk(tasks: Task[], chunkId: string, title: string): Task[] {
+  return updateChunk(tasks, chunkId, (c) => ({ ...c, title }));
 }
 
-export function editSuggestion(tasks: Task[], suggestionId: string, change: Editable): Task[] {
+export function renameSuggestion(tasks: Task[], suggestionId: string, title: string): Task[] {
   return tasks.map((t) =>
     t.finishedAt !== null
       ? t
-      : { ...t, suggestions: t.suggestions.map((s) => (s.id === suggestionId ? { ...s, ...change } : s)) },
+      : { ...t, suggestions: t.suggestions.map((s) => (s.id === suggestionId ? { ...s, title } : s)) },
   );
 }
 
 // --- Suggestions ---
 
 /**
- * Save the AI's ideas. Ones without a usable time limit get the user's chunk length.
- * A title the user wrote is never replaced.
+ * Save the AI's ideas. `replacing` has the chunks they break down further, if any: those stay
+ * until the user accepts. A title the user wrote is never replaced.
  */
-export function applyPlan(tasks: Task[], taskId: string, plan: Plan, chunkMin: number): Task[] {
+export function applyPlan(tasks: Task[], taskId: string, plan: Plan, replacing?: string[]): Task[] {
   return updateTask(tasks, taskId, (t) => {
-    const suggestions: Suggestion[] = plan.chunks.map((c) => ({
-      id: crypto.randomUUID(),
-      title: c.title,
-      timeLimitMin: cleanTimeLimit(c.timeLimitMin ?? chunkMin),
-    }));
-    return t.details && !t.titleSettled && plan.title
-      ? { ...t, suggestions, title: plan.title, titleSettled: true }
-      : { ...t, suggestions };
+    const suggestions: Suggestion[] = plan.chunks.map((title) => ({ id: crypto.randomUUID(), title }));
+    const named = t.details && !t.titleSettled && plan.title;
+    return { ...t, suggestions, replacing, ...(named && { title: named, titleSettled: true }) };
   });
 }
 
@@ -120,18 +99,33 @@ function withChunks(task: Task, added: Chunk[], now: number): Task {
   return { ...watch.stop(task, now), chunks: [...task.chunks, ...added] };
 }
 
-/** Turn the picked suggestions into chunks and drop the rest. */
+/**
+ * Puts new chunks where the old ones were. Chunks done in the meantime are left alone, and time
+ * spent on the ones that go is kept on the task itself.
+ */
+function replaceChunks(task: Task, oldIds: string[], added: Chunk[], now: number): Task {
+  const goes = (c: Chunk) => c.doneAt === null && oldIds.includes(c.id);
+  const first = task.chunks.findIndex(goes);
+  if (added.length === 0 || first === -1) return withChunks(task, added, now);
+  const spent = task.chunks.filter(goes).reduce((sum, c) => sum + watch.elapsedMs(c, now), 0);
+  const stopped = watch.stop(task, now);
+  return {
+    ...stopped,
+    loggedMs: stopped.loggedMs + spent,
+    chunks: [...task.chunks.slice(0, first), ...added, ...task.chunks.slice(first).filter((c) => !goes(c))],
+  };
+}
+
+/** Turn the picked suggestions into chunks and drop the rest. Picking none changes no chunks. */
 export function acceptSuggestions(tasks: Task[], taskId: string, picked: Suggestion[], now: number): Task[] {
   return updateTask(tasks, taskId, (t) => {
-    const chunks = picked.map((s) => ({ ...newChunk(s.title, s.timeLimitMin), fromAi: true }));
-    return { ...withChunks(t, chunks, now), suggestions: [] };
+    const chunks = picked.map((s) => newChunk(s.title));
+    return { ...replaceChunks(t, t.replacing ?? [], chunks, now), suggestions: [], replacing: undefined };
   });
 }
 
-export function addChunk(
-  tasks: Task[], taskId: string, title: string, timeLimitMin: number, now: number,
-): Task[] {
-  return updateTask(tasks, taskId, (t) => withChunks(t, [newChunk(title, timeLimitMin)], now));
+export function addChunk(tasks: Task[], taskId: string, title: string, now: number): Task[] {
+  return updateTask(tasks, taskId, (t) => withChunks(t, [newChunk(title)], now));
 }
 
 export function deleteChunk(tasks: Task[], chunkId: string): Task[] {
@@ -143,8 +137,8 @@ export function deleteChunk(tasks: Task[], chunkId: string): Task[] {
 // --- Stopwatch: one thing at a time, across chunks and tasks ---
 
 function startOnly(tasks: Task[], id: string, now: number): Task[] {
-  return mapWatches(endUndo(tasks), (w, limitMin) =>
-    w.id === id ? watch.start(w, limitMin, now) : watch.stop(w, now),
+  return mapWatches(endUndo(tasks), (w) =>
+    w.id === id ? watch.start(w, now) : watch.stop(w, now),
   );
 }
 
@@ -169,7 +163,7 @@ export function pause(tasks: Task[], id: string, now: number): Task[] {
 
 /** The user answered "Still working on this?". */
 export function stillWorking(tasks: Task[], now: number): Task[] {
-  return mapWatches(tasks, (w, limitMin) => watch.stillWorking(w, limitMin, now));
+  return mapWatches(tasks, (w) => watch.stillWorking(w, now));
 }
 
 /** Nobody answered in time. */
@@ -178,7 +172,7 @@ export function pauseForgotten(tasks: Task[], now: number): Task[] {
 }
 
 export function recoverAfterRestart(tasks: Task[], now: number): Task[] {
-  return mapWatches(endUndo(tasks), (w, limitMin) => watch.recover(w, limitMin, now));
+  return mapWatches(endUndo(tasks), (w) => watch.recover(w, now));
 }
 
 // --- Done and finished ---
@@ -210,9 +204,9 @@ export function finishChunk(tasks: Task[], chunkId: string, now: number): Task[]
   });
 }
 
-/** How many chunks finishing the task now would skip. */
-export function chunksLeft(task: Task): number {
-  return task.chunks.filter((c) => c.doneAt === null).length;
+/** The chunks that finishing the task now would skip. */
+export function unfinishedChunks(task: Pick<Task, 'chunks'>): Chunk[] {
+  return task.chunks.filter((c) => c.doneAt === null);
 }
 
 /** Mark a whole task done, at any time. Chunks that weren't done count as skipped. */
@@ -251,15 +245,14 @@ export interface Current {
   /** null when the task itself is being timed. */
   chunk: Chunk | null;
   stopwatch: Stopwatch;
-  limitMin: number | null;
 }
 
 function find(tasks: Task[], matches: (w: Stopwatch) => boolean): Current | null {
   for (const task of tasks) {
     if (task.finishedAt !== null) continue;
-    if (matches(task)) return { task, chunk: null, stopwatch: task, limitMin: null };
+    if (matches(task)) return { task, chunk: null, stopwatch: task };
     const chunk = task.chunks.find(matches);
-    if (chunk) return { task, chunk, stopwatch: chunk, limitMin: chunk.timeLimitMin };
+    if (chunk) return { task, chunk, stopwatch: chunk };
   }
   return null;
 }

@@ -1,6 +1,6 @@
 // Start and Done, for a chunk or a whole task. Used by the task page, the log and the current work box.
 import { useState } from 'react';
-import { chunksLeft } from '../core/tasks';
+import { unfinishedChunks } from '../core/tasks';
 import type { Chunk, Task } from '../core/types';
 import { finishChunkNow, finishTaskNow, startChunkNow, startTaskNow } from '../lib/actions';
 
@@ -36,7 +36,7 @@ export function TaskButtons({ task }: { task: Task }) {
 /** Checks first if some chunks would be skipped. */
 function FinishButton({ task }: { task: Task }) {
   const [asking, setAsking] = useState(false);
-  const left = chunksLeft(task);
+  const left = unfinishedChunks(task).length;
   const finish = () => finishTaskNow(task.id);
 
   if (!asking || left === 0) {

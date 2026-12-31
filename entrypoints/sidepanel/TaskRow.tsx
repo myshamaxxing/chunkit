@@ -49,7 +49,7 @@ export default function TaskRow({ row, task, onOpen, showStatus = false }: Props
           <table className="w-full text-left text-sm">
             <tbody>
               {row.ownMs > 0 && (
-                <tr className="border-t"><td>Before chunking</td><td /><td>{formatClock(row.ownMs)}</td></tr>
+                <tr className="border-t"><td>Earlier work</td><td /><td>{formatClock(row.ownMs)}</td></tr>
               )}
               {row.chunks.map((c, i) => (
                 <tr key={c.id} className="border-t">

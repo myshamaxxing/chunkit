@@ -52,6 +52,10 @@ export async function openApp() {
 
       saveTasks: (tasks: unknown[]) =>
         background.evaluate((tasks) => chrome.storage.local.set({ tasks }), tasks),
+      saved: (key: string): Promise<any> =>
+        background.evaluate(async (key) => (await chrome.storage.local.get(key))[key], key),
+      /** As if the tasks were saved by an older version of the app. */
+      forgetVersion: () => background.evaluate(() => chrome.storage.local.remove(['tasks$', 'tasksBeforeV3'])),
       saveApiKey: () => background.evaluate(() => chrome.storage.local.set({ apiKey: 'test-key' })),
       notifications: async (): Promise<number> =>
         Object.keys(await panel.page.evaluate(() => chrome.notifications.getAll())).length,
@@ -108,7 +112,7 @@ function screen(page: Page) {
 }
 
 type Reply =
-  | { title: string; chunks: { title: string; minutes?: number }[] }
+  | { title: string; chunks: string[] }
   | { tasks: { title: string; details: string }[] }
   | { status: number };
 

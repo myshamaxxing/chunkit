@@ -1,16 +1,11 @@
-// The short message after something is done. Going over is never called losing.
+// The short message after something is done. It says how long it took, and never judges it.
 import type { Task } from './types';
 
 const MINUTE = 60_000;
 
-export function doneMessage(spentMs: number, limitMin: number | null): string {
+export function doneMessage(spentMs: number): string {
   if (spentMs === 0) return 'Done!';
-  const minutes = Math.ceil(spentMs / MINUTE);
-  if (limitMin === null || spentMs > limitMin * MINUTE) return `Done! ${minutes} min.`;
-
-  const time = spentMs < MINUTE ? 'under a minute' : `${minutes} min`;
-  const beatenBy = Math.floor((limitMin * MINUTE - spentMs) / MINUTE);
-  return `Done in ${time}. ${beatenBy < 1 ? 'You beat it!' : `You beat it by ${beatenBy}!`}`;
+  return spentMs < MINUTE ? 'Done in under a minute!' : `Done! ${Math.round(spentMs / MINUTE)} min.`;
 }
 
 /** By the user's own calendar day. */
